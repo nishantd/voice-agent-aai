@@ -145,3 +145,38 @@ def test_no_key_and_origin_checks(monkeypatch):
     with pytest.raises(WebSocketDisconnect):
         with client.websocket_connect("/voice/tutor", headers={"origin":"https://other.example"}):
             pass
+
+
+def test_repeat_uses_latest_language_and_skips_generation():
+    spanish = completion("Un café, por favor.")
+    french = completion("Un café, s'il vous plaît.")
+    for response, language in [(spanish, "spanish"), (french, "french")]:
+        msg = response.choices[0].message
+        msg.content = msg.content.replace("english", language)
+    provider = gateway(spanish, french)
+    chat = Conversation("tutor")
+    asyncio.run(chat.respond("How do I order a coffee in Spanish?", provider, "model"))
+    asyncio.run(chat.respond("And in French?", provider, "model"))
+    lines = asyncio.run(chat.respond("un café s’il vous plaît!", provider, "model"))
+    assert "French" in lines[0].text and "words match" in lines[0].text
+    assert provider.chat.completions.create.await_count == 2
+    assert "response_format" not in provider.chat.completions.create.call_args.kwargs
+    assert chat.history[-2]["content"] == "un café s’il vous plaît!"
+
+
+def test_accent_changes_and_missing_words_are_not_exact_repeats():
+    from conversation import words
+
+    assert words("sí") != words("si")
+    assert words("Un café") != words("Un café, por favor.")
+    assert words("café") == words("CAFE\u0301!")
+
+
+def test_combined_coach_feedback_is_split_into_three_spoken_lines():
+    chat = Conversation("coach", answered=2)
+    provider = gateway(completion("Strength: Three pilots. Gap: No baseline. Next step: Give a comparison."))
+    lines = asyncio.run(chat.respond("Three pilots", provider, "model"))
+    assert [line.text for line in lines] == [
+        "Strength: Three pilots.", "Gap: No baseline.", "Next step: Give a comparison."
+    ]
+    assert chat.complete

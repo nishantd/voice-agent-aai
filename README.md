@@ -8,10 +8,14 @@ Use Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation
 
 1. Run `uv sync --locked`. Copy `.env.example` to `.env` if you don't already have one.
 2. Put a project key from the [AssemblyAI dashboard](https://www.assemblyai.com/dashboard) in `.env` as `ASSEMBLYAI_API_KEY`. You can also export it. Never put the key in browser code or commit the file. The project needs Streaming STT, LLM Gateway and TTS access and credit. Live sessions can incur charges.
-3. Run `uv run python check_access.py` to list models privately and check that the configured model is listed. Set `LLM_MODEL` in `.env` if your project needs a different model that supports JSON responses. Model listing alone does not verify inference access.
+3. Run `uv run python check_access.py` to verify the model listing. Use `uv run python check_access.py --live` to also request a tutor response and briefly open transcription and speech synthesis sessions. The live check may incur charges. It does not record speech or play audio.
 4. Run `uv run python main.py`. Open [localhost:9000](http://localhost:9000) in Chrome, click **Start session**, allow the microphone and wait for **Listening**. Headphones reduce echo. Restart after changing settings.
 
 The app binds to loopback for a single user. No public server, database, GPU, separate OpenAI key or telephony account is required. The microphone and speakers are on the browser device. Internet access is required for the AI services, even when running locally. Cloud secrets do not transfer to your laptop.
+
+### Gateway access
+
+The default is `qwen3.5-4b-32k-fast`. If you downloaded an earlier version, update `LLM_MODEL` in your local `.env` or remove that line to use the default. An existing environment value takes precedence over the file. The Gateway catalog can include models that your account cannot call. The default model accepts a temperature parameter but rejects `response_format`, so Lingo asks for JSON in the prompt and checks the structure in Python.
 
 ## Try it
 
@@ -31,7 +35,7 @@ Browser playback ← PCM stream ← AssemblyAI TTS ← validated lines ← LLM G
 
 - [Browser](static/app.js) sends 100 ms frames of 16 kHz mono PCM16. Mute disables the microphone track and sends silence to keep timing aligned. Muting leaves the provider session open. End the session to release it.
 - [Server](main.py) uses the [AssemblyAI Python SDK](https://pypi.org/project/assemblyai/1.12.1/) directly. One WebSocket carries events and binary audio. This keeps the local demo to one process. WebRTC would be worth revisiting for unreliable networks. Streaming uses `universal-3-5-pro` with English, Spanish and French hints for tutoring. Partials update the UI. Only a new finalized turn triggers a response.
-- [Conversation](conversation.py) sends the latest six exchanges and the current request to Gateway. It validates the complete JSON reply before speaking. This adds a wait for the full text but lets us select the right voice for each language and enforce the interview sequence. Invalid formatting gets one retry. TTS streams raw 24 kHz PCM in line order. New speech cancels pending work and clears scheduled playback.
+- [Conversation](conversation.py) sends the latest six exchanges and the current request to Gateway. It validates the complete JSON reply before speaking. This adds a wait for the full text but lets us select the right voice for each language and enforce the interview sequence. Invalid formatting gets one retry. An exact repeat of the last practice phrase skips the model call. The comparison ignores punctuation and case but preserves accents. TTS streams raw 24 kHz PCM in line order. New speech cancels pending work and clears scheduled playback.
 - This app keeps conversation state in memory per connection. It sends audio to AssemblyAI and text to its Gateway, downstream model provider and TTS service. Review provider retention policies before using customer data. Sessions time out after ten minutes. There is no authentication for public deployment.
 
 ## Checks and limitations

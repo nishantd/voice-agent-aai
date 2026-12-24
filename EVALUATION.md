@@ -15,6 +15,12 @@ Start with the customer’s baseline. Which language pairs drive usage, where do
 | Interrupt an explanation with “Say it again slowly” | Old audio stops and stays stopped |
 | Ask the tutor to play a waiter | One in-character response with room for the learner |
 
+## Observations from the reference build
+
+In a live Gateway text check, the initial tutor answered the coffee question with “¿Cómo se paga un café?” (how to pay for a coffee). Asking for the words a learner would actually use, with a worked example for a different object, produced “Un café, por favor.” The follow-up returned “Un café, s’il vous plaît.” This is a useful regression case. Keep it out of the held-out benchmark because it influenced prompt design.
+
+Both browser modes opened real streaming sessions using silent test input. A separate check opened an authenticated TTS session. These checks establish connectivity only. Test recognition with real learner recordings and listen to the synthesized replies before reporting speech quality or latency.
+
 ## Paired benchmark
 
 1. Sample consented recordings across languages, learner proficiency, accents, devices and background noise. Have bilingual reviewers label the intended target words, exact spoken words, end of speech and lesson objective. Keep development examples separate from the held-out set.

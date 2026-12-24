@@ -25,7 +25,7 @@ from conversation import Conversation
 ROOT = Path(__file__).parent
 load_dotenv(ROOT / ".env")
 KEY = os.getenv("ASSEMBLYAI_API_KEY", "").strip()
-MODEL = os.getenv("LLM_MODEL", "gpt-4.1-mini")
+MODEL = os.getenv("LLM_MODEL", "qwen3.5-4b-32k-fast")
 app = FastAPI()
 
 
