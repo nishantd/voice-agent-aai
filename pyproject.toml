@@ -12,3 +12,6 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8,<10"]
+evaluation = [
+    "playwright>=1.66.1",
+]

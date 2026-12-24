@@ -1,0 +1,94 @@
+{
+  "playbacks": 6,
+  "p50_ms": 649,
+  "p95_ms": 817,
+  "runs": [
+    {
+      "turns": [
+        {
+          "pcm_bytes": 234240,
+          "stream_finished": true,
+          "llm_ms": 283,
+          "tts_ms": 179,
+          "turn": 1,
+          "endpoint_ms": 170,
+          "interrupted": true,
+          "playback_ms": 641
+        },
+        {
+          "pcm_bytes": 180480,
+          "stream_finished": true,
+          "llm_ms": 208,
+          "tts_ms": 142,
+          "turn": 2,
+          "endpoint_ms": 258,
+          "interrupted": false,
+          "playback_ms": 649
+        }
+      ],
+      "interruptions": 1,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    },
+    {
+      "turns": [
+        {
+          "pcm_bytes": 192000,
+          "stream_finished": false,
+          "llm_ms": 373,
+          "tts_ms": 189,
+          "turn": 1,
+          "endpoint_ms": 250,
+          "interrupted": true,
+          "playback_ms": 817
+        },
+        {
+          "pcm_bytes": 364800,
+          "stream_finished": true,
+          "llm_ms": 303,
+          "tts_ms": 182,
+          "turn": 2,
+          "endpoint_ms": 156,
+          "interrupted": false,
+          "playback_ms": 651
+        }
+      ],
+      "interruptions": 1,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    },
+    {
+      "turns": [
+        {
+          "pcm_bytes": 245760,
+          "stream_finished": true,
+          "llm_ms": 264,
+          "tts_ms": 186,
+          "turn": 1,
+          "endpoint_ms": 250,
+          "interrupted": true,
+          "playback_ms": 729
+        },
+        {
+          "pcm_bytes": 307200,
+          "stream_finished": true,
+          "llm_ms": 294,
+          "tts_ms": 125,
+          "turn": 2,
+          "endpoint_ms": 156,
+          "interrupted": false,
+          "playback_ms": 595
+        }
+      ],
+      "interruptions": 1,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    }
+  ]
+}

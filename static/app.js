@@ -1,5 +1,20 @@
 const $ = id => document.getElementById(id);
-let mode = "tutor", current, turns = 0;
+let mode = "tutor", current;
+const timings = [];
+
+function publishTiming() {
+  $("export").disabled = !timings.length;
+  document.dispatchEvent(new CustomEvent("turn-timing", {detail: {...timings.at(-1)}}));
+}
+
+$("export").onclick = () => {
+  const link = document.createElement("a");
+  const data = new Blob([JSON.stringify(timings, null, 2)], {type: "application/json"});
+  link.href = URL.createObjectURL(data);
+  link.download = "lingo-timings.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
 const privacy = "Audio and text go to AssemblyAI. Use headphones for best results.";
 const idle = () => mode === "coach" ? "Pitch, two questions, then feedback" : "Ready when you are";
 
@@ -11,7 +26,8 @@ for (const [index, height] of [9,21,36,17,48,66,40,24,44,27,16,9].entries()) {
 }
 
 function reset() {
-  turns = 0;
+  timings.length = 0;
+  $("export").disabled = true;
   $("log").replaceChildren();
   $("events").replaceChildren();
   $("empty").hidden = false;
@@ -111,7 +127,11 @@ function play(s, data) {
   source.start(at);
   if (!s.next) {
     $("state").textContent = "Speaking";
-    if (s.wordEnd != null) $("total").textContent = Math.round(at * 1000 - s.wordEnd);
+    if (s.wordEnd != null) {
+      timings.at(-1).playback_ms = Math.round(at * 1000 - s.wordEnd);
+      $("total").textContent = timings.at(-1).playback_ms;
+      publishTiming();
+    }
     log(s, "Playback scheduled");
   }
   s.next = at + buffer.duration;
@@ -132,6 +152,10 @@ function receive(s, data) {
       log(s, "Transcription connected");
       break;
     case "speech":
+      if (s.sources.size) {
+        timings.at(-1).interrupted = true;
+        publishTiming();
+      }
       log(s, s.sources.size ? "Playback interrupted" : "Speech detected");
       stopAudio(s);
       $("state").textContent = "Listening";
@@ -143,14 +167,18 @@ function receive(s, data) {
     case "user":
       clearMetrics();
       s.wordEnd = msg.end_ms == null ? null : s.captureStart + msg.end_ms;
-      if (s.wordEnd != null) $("endpoint").textContent = Math.round(s.ctx.currentTime * 1000 - s.wordEnd);
+      const endpoint = s.wordEnd == null ? null : Math.round(s.ctx.currentTime * 1000 - s.wordEnd);
+      $("endpoint").textContent = endpoint ?? "—";
+      timings.push({turn: timings.length + 1, endpoint_ms: endpoint, interrupted: false});
+      publishTiming();
       $("state").textContent = "Thinking…";
-      turns++;
-      $("count").textContent = turns === 1 ? "1 turn" : turns + " turns";
+      $("count").textContent = timings.length === 1 ? "1 turn" : timings.length + " turns";
       appendTurn(true, [msg]);
       log(s, "Turn finalized");
       break;
     case "reply":
+      timings.at(-1).llm_ms = msg.llm_ms;
+      publishTiming();
       $("llm").textContent = msg.llm_ms;
       appendTurn(false, msg.lines);
       s.complete = msg.complete;
@@ -161,6 +189,8 @@ function receive(s, data) {
       log(s, "Reply received");
       break;
     case "audio":
+      timings.at(-1).tts_ms = msg.tts_ms;
+      publishTiming();
       $("tts").textContent = msg.tts_ms;
       log(s, "First audio");
       break;
