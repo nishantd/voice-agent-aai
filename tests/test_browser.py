@@ -84,3 +84,12 @@ def exercise(page, port, tmp_path):
     assert rows[0]["llm_ms"] == 250 and "private transcript" not in path.read_text()
     assert set(frames) == {3200}
     assert not errors
+    page.click("#coach")
+    page.click('[data-id="dc"]')
+    page.click("#start")
+    page.wait_for_selector("#mic:visible")
+    assert "persona=dc" in sockets[-1].url
+    assert page.is_hidden("#panel")
+    page.click("#start")
+    assert page.is_visible("#panel")
+    assert not errors

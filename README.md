@@ -2,6 +2,8 @@
 
 Ask how to say something in Spanish or French, practice the phrase, or role-play a situation. Switch to **Pitch coach** for a short investor interview. It takes a pitch, asks two questions one at a time, then gives a strength, a gap and one next step based on the answers.
 
+**Extra credit** · [Try the YC parody interviewers](YC_PANEL.md). See [the branch guide](https://github.com/nishantd/voice-agent-aai/blob/experiment/session-review/BRANCHES.md) for the separate customer evaluation build.
+
 ## Run on your laptop
 
 Use Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Open a terminal in this checkout.
