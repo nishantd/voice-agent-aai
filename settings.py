@@ -17,6 +17,7 @@ class Settings(BaseModel):
     threshold: float = Field(default=0.2, ge=0, le=1)
     languages: Literal["default", "auto", "en", "en-es", "en-fr", "en-es-fr"] = "default"
     terms: list[Term] = Field(default_factory=list, max_length=10)
+    record: bool = False
     source: Literal["microphone", "file"] = "microphone"
 
     @model_validator(mode="after")

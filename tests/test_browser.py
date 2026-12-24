@@ -49,7 +49,7 @@ def exercise(page, port, tmp_path):
         def receive(data):
             if isinstance(data, bytes):
                 frames.append(len(data))
-            else:
+            elif "turn" not in json.loads(data):
                 configurations.append(json.loads(data))
                 ws.send(json.dumps({"type": "ready"}))
         ws.on_message(receive)
@@ -118,4 +118,28 @@ def exercise(page, port, tmp_path):
     assert configurations[-1]["source"] == "file"
     assert page.is_hidden("#mic")
     page.click("#start")
+    assert not errors
+
+    # Inspect saved timing and safely render untrusted transcript text.
+    cfg = configurations[-1]
+    row = dict(id="a"*32, started="2026-04-23T17:15:00Z", mode="tutor", playable=False,
+               count=1, status="ended", duration_ms=2100, **cfg)
+    detail = dict(**row, settings=cfg, model="test", notices=[], turns=[dict(
+        text="<button>unsafe</button>", at_ms=1010, lines=[],
+        timing=dict(signal_to_playback_ms=800, interrupted=True),
+    )])
+    other = dict(row, id="b"*32)
+    page.route("**/api/sessions", lambda r: r.fulfill(json=[row, other]))
+    page.route("**/api/sessions/" + row["id"], lambda r: r.fulfill(json=detail))
+    page.route("**/api/sessions/" + other["id"], lambda r: r.fulfill(json=dict(detail, turns=[])))
+    page.click("#history")
+    page.wait_for_selector("#report:visible")
+    assert page.inner_text("#reviewTurns .learner") == "<button>unsafe</button>"
+    assert page.locator("#reviewTurns button").count() == 0
+    assert "800 ms" in page.inner_text("#stats")
+    page.select_option("#compare", other["id"])
+    page.wait_for_selector("#comparison .changed")
+    assert "800 ms" in page.inner_text("#comparison")
+    page.click("#coach")
+    assert page.is_hidden("#archive")
     assert not errors

@@ -42,3 +42,14 @@ We sent **text** through the tutor code using `qwen3.5-4b-32k-fast` on AssemblyA
 There is no incumbent benchmark in this repository. Ask the customer for consented learner recordings and agree on task-success, cutoff, latency and cost guardrails before testing. Start by changing only transcription. If both systems transcribe the right phrase but the lesson fails, inspect translation and spoken delivery before attributing the error to the speech recognizer.
 
 [Reproduce the checks](evaluation/README.md) · [Design the paired comparison](EVALUATION.md) · [Demo outline](DEMO.md)
+
+## Session review smoke test
+
+We used the browser's file picker to send the same 22-word clip through the live pipeline with Longer pauses. We recorded both channels, played the stereo WAV in Chromium, loaded only the learner channel and repeated with Balanced. These are single observations from the review branch, separate from the six earlier trials.
+
+| Setting | Finalized turns | Playback interruptions | Signal to playback after the final segment |
+| --- | ---: | ---: | ---: |
+| Longer pauses | 1 | 0 | 2,399 ms |
+| Balanced | 2 | 1 | 847 ms |
+
+The customer can see this comparison in **Sessions** after running their own pair. The test verified playback readiness, non-silent audio in both channels, word preservation, the interruption flag and the side-by-side comparison. The browser was muted. Audible quality and real microphone performance remain unverified.

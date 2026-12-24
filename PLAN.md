@@ -12,7 +12,7 @@ Run one Python process on the presenter's laptop. Open Chrome at http://localhos
 4. Stream AssemblyAI speech synthesis for each language in sequence. Show the transcript and timing events in the browser.
 5. Reuse the pipeline for the optional founder exercise. Collect a pitch, ask two relevant follow-up questions one at a time, wait for both answers, then give a strength, a gap and a next step.
 
-Direct SDK calls keep provider behavior visible for the evaluation. Waiting for the whole structured reply makes voice selection easier and adds latency. Measure it before optimizing. Defer storage, sign-in, public hosting, pitch scoring and phonetic grading.
+Direct SDK calls keep provider behavior visible for the evaluation. Waiting for the whole structured reply makes voice selection easier and adds latency. Measure it before optimizing. The [session review experiment](BRANCHES.md) adds a local archive and opt-in recording. Defer sign-in, public hosting, pitch scoring and phonetic grading.
 
 ## Build milestones and review order
 

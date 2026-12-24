@@ -92,3 +92,40 @@ main > *, .knobs > * { min-width: 0 }
   #advanced { padding: 15px }
   #advanced summary span { display: block; float: none; margin: 4px 0 0; max-width: 100% }
 }
+
+#recorder { font-size: 14px; display: flex; gap: 6px; align-items: center; margin-bottom: 12px }
+#record { width: 16px; height: 16px; accent-color: #e2fb89 }
+#archive { width: min(1120px, 93%); margin: auto; display: grid; grid-template-columns: 330px 1fr; gap: 18px; padding-bottom: 40px }
+#archive section { min-width: 0; overflow-wrap: anywhere }
+#listing { display: grid; gap: 8px; margin-top: 20px; max-height: 68vh; overflow-y: auto }
+#listing button { text-align: left; background: #f4f4ef; border-radius: 14px; padding: 16px; display: grid; gap: 4px }
+#listing button[aria-pressed=true], #prepare { background: #183f36; color: white }
+#listing button[aria-pressed=true] b { color: #e2fb89 }
+#listing span, .caption { font-size: 13px; font-weight: 400 }
+.caption { color: #576d61; margin: 8px 0 }
+#refresh { padding: 8px 14px; background: #f0f2eb }
+#reviewStatus:not(:empty), #when, #reviewTurns { margin-top: 16px }
+#stats { display: flex; flex-wrap: wrap; gap: 24px; border-block: 1px solid #dedfd8; padding: 18px 0; margin: 18px 0; color: #576d61; font-size: 14px }
+#stats b { display: block; font-size: 24px; font-weight: 550; color: #183f36 }
+#player { width: 100%; margin: 14px 0 0 }
+#reviewTurns article { margin-right: 0; background: #f4f6ef }
+#reviewTurns article p { font: inherit }
+#reviewTurns article p.learner { font-weight: 620; margin-bottom: 10px }
+#reviewTurns article p.caption { margin: 16px 0 0; font-size: 13px }
+#deleteSession { color: #993e31; padding-left: 0; margin-top: 18px }
+#deleteSession:disabled { opacity: .5 }
+@media (max-width: 850px) {
+  #archive { grid-template-columns: 1fr }
+  #listing { max-height: 200px }
+  .provider { display: none }
+}
+@media (max-width: 480px) {
+  nav { width: 100%; justify-content: space-evenly }
+  nav button { padding: 10px 6px }
+}
+#compareBox { margin-top: 22px; font-size: 14px; font-weight: 620 }
+#compareBox .caption { font-weight: 400 }
+#comparison { width: 100%; text-align: left; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 400 }
+#comparison td, #comparison th { padding: 7px; border-bottom: 1px solid #dedfd8 }
+#comparison .changed { background: #edf6dc }
+#compare { max-width: 100%; font-weight: 400; margin: 6px 0 }

@@ -2,6 +2,16 @@
 
 Ask how to say something in Spanish or French, practice the phrase, or role-play a situation. Switch to **Pitch coach** for a short investor interview. It takes a pitch, asks two questions one at a time, then gives a strength, a gap and one next step based on the answers.
 
+**Session review experiment** · [Compare branches and follow the demo](BRANCHES.md) · [Why a customer might switch](CUSTOMER_PROBLEMS.md)
+
+## Session review and privacy
+
+Every configured session saves finalized transcripts, replies, settings (including lesson terms), notices and turn timing on the machine running the Python server. Use only consented examples. Files are unencrypted, remain until deleted and are excluded from Git on this branch. Keep the app on loopback on a trusted single-user machine. Anyone with access to the local service can read the archive. The server stores each session under `sessions/<id>/session.json` by default. To relocate it, export `LINGO_SESSIONS_DIR` in the shell before starting Python.
+
+**Save both voices** opts in to a stereo `conversation.wav` for one session. The learner is on the left and scheduled agent playback on the right, sampled at 16 kHz (about 3.8 MB/minute). Only the learner channel goes to transcription. The recording captures browser audio before the physical speakers, including interruptions. Headphones help avoid microphone echo. Stopping can discard a partial 100 ms packet. A hard crash may leave an incomplete WAV.
+
+Open **Sessions** after ending. Refresh if the server is still saving. Select a session to inspect turns and play any recording locally. **Compare with** displays results side by side. Interruptions count scheduled playback cancelled by new speech. Playback timing is a browser estimate. **Load learner for live replay** restores the saved settings and prepares just the learner track. Change a control and start a new paid run, or clear the file to return to the mic. **Delete session** removes the local files after confirmation. Provider retention is separate.
+
 ## Run on your laptop
 
 Use Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Open a terminal in this checkout.
@@ -55,10 +65,10 @@ Browser microphone → AudioWorklet → FastAPI WebSocket → AssemblyAI streami
 Browser playback ← PCM stream ← AssemblyAI TTS ← validated lines ← LLM Gateway
 ```
 
-- [Browser](static/app.js) sends 100 ms frames of 16 kHz mono PCM16. Mute disables the microphone track and sends silence to keep timing aligned. Muting leaves the provider session open. End the session to release it.
+- [Browser](static/app.js) sends 100 ms frames of 16 kHz PCM16, mono by default and stereo during recording. Mute disables the microphone track and sends silence to keep timing aligned. Muting leaves the provider session open. End the session to release it.
 - [Server](main.py) uses the [AssemblyAI Python SDK](https://pypi.org/project/assemblyai/1.12.1/) directly. One WebSocket carries events and binary audio. This keeps the local demo to one process. WebRTC would be worth revisiting for unreliable networks. Streaming uses `universal-3-5-pro` with English, Spanish and French hints for tutoring. Partials update the UI. Only a new finalized turn triggers a response.
 - [Conversation](conversation.py) sends the latest six exchanges and the current request to Gateway. It validates the complete JSON reply before speaking. This adds a wait for the full text but lets us select the right voice for each language and enforce the interview sequence. Invalid formatting gets one retry. An exact repeat of the last practice phrase skips the model call. The comparison ignores punctuation and case but preserves accents. TTS streams raw 24 kHz PCM in line order. New speech cancels pending work and clears scheduled playback.
-- This app keeps conversation state in memory per connection. It sends audio to AssemblyAI and text to its Gateway, downstream model provider and TTS service. Review provider retention policies before using customer data. Sessions time out after ten minutes. There is no authentication for public deployment.
+- The conversation engine uses in-memory state per connection. The review archive persists separately. It sends audio to AssemblyAI and text to its Gateway, downstream model provider and TTS service. Review provider retention policies before using customer data. Sessions time out after ten minutes. There is no authentication for public deployment.
 
 ## Checks and limitations
 

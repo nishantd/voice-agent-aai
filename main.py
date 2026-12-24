@@ -17,16 +17,29 @@ from assemblyai.streaming.v3 import (
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.websockets import WebSocketState
 
 from conversation import Conversation
 from settings import Settings
+from journal import Journal, router
 
 ROOT = Path(__file__).parent
 load_dotenv(ROOT / ".env")
 KEY = os.getenv("ASSEMBLYAI_API_KEY", "").strip()
 MODEL = os.getenv("LLM_MODEL", "qwen3.5-4b-32k-fast")
 app = FastAPI()
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+app.include_router(router)
+
+
+@app.middleware("http")
+async def private_sessions(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/sessions"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    return response
 
 
 @app.get("/status")
@@ -39,7 +52,8 @@ def elapsed(start):
 
 
 class Session:
-    def __init__(self, ws, mode, gateway, tts):
+    def __init__(self, ws, mode, gateway, tts, journal=None):
+        self.journal = journal
         self.ws = ws
         self.chat = Conversation(mode)
         self.gateway = gateway
@@ -47,6 +61,11 @@ class Session:
         self.response = None
         self.last_turn = -1
         self.speaking = False
+
+    async def emit(self, message):
+        if self.journal:
+            self.journal.event(message)
+        await self.ws.send_json(message)
 
     async def cancel(self):
         if self.response:
@@ -60,7 +79,7 @@ class Session:
             return
         self.speaking = True
         await self.cancel()
-        await self.ws.send_json({"type": "speech"})
+        await self.emit({"type": "speech"})
 
     async def turn(self, _, event):
         text = event.transcript.strip()
@@ -69,11 +88,11 @@ class Session:
         # Some models provide partial transcripts without SpeechStarted.
         await self.speech_started()
         if not event.end_of_turn:
-            await self.ws.send_json({"type": "partial", "text": text})
+            await self.emit({"type": "partial", "text": text})
             return
         self.speaking = False
         self.last_turn = event.turn_order
-        await self.ws.send_json({
+        await self.emit({
             "type": "user", "text": text,
             "end_ms": event.words[-1].end if event.words else None,
         })
@@ -85,7 +104,7 @@ class Session:
             async with asyncio.timeout(35):
                 start = monotonic()
                 lines = await self.chat.respond(text, self.gateway, MODEL)
-                await self.ws.send_json({
+                await self.emit({
                     "type": "reply", "lines": [line.model_dump() for line in lines],
                     "llm_ms": elapsed(start), "complete": self.chat.complete,
                 })
@@ -106,12 +125,12 @@ class Session:
                             if not n:
                                 continue
                             if first:
-                                await self.ws.send_json({"type": "audio", "tts_ms": elapsed(start)})
+                                await self.emit({"type": "audio", "tts_ms": elapsed(start)})
                                 first = False
                             await self.ws.send_bytes(data[:n])
                 if first:
                     raise ValueError("Empty audio")
-                await self.ws.send_json({"type": "done"})
+                await self.emit({"type": "done"})
         except WebSocketDisconnect:
             return
         except aai.LLMGatewayError as exc:
@@ -134,7 +153,7 @@ class Session:
         # leaves the completed text visible, including the last interview turn.
         kind = "error" if fatal or self.chat.complete else "warning"
         with suppress(WebSocketDisconnect, RuntimeError):
-            await self.ws.send_json({"type": kind, "text": text})
+            await self.emit({"type": kind, "text": text})
 
 
 @app.websocket("/voice/{mode}")
@@ -161,29 +180,29 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool
             return
     options = RealTimeTranscriberOptions(api_key=KEY, connect_timeout=5, max_connection_retries=1)
 
-    closing = False
+    async def stream(journal):
+        closing = False
 
-    async def ready(*_):
-        await ws.send_json({"type": "ready"})
+        async def ready(*_):
+            await ws.send_json({"type": "ready"})
 
-    async def process(_, event):
-        if not closing:
-            await session.turn(_, event)
+        async def process(_, event):
+            if not closing:
+                await session.turn(_, event)
 
-    async def failed(_, error):
-        if closing:
-            return
-        code = getattr(error, "code", None)
-        await ws.send_json({"type": "error", "text": f"Transcription disconnected ({code or 'network'}). Check access and retry."})
-        await ws.close()
+        async def failed(_, error):
+            if closing:
+                return
+            code = getattr(error, "code", None)
+            await session.emit({"type": "error", "text": f"Transcription disconnected ({code or 'network'}). Check access and retry."})
+            await ws.close()
 
-    try:
         async with (
             aai.AsyncLLMGateway(api_key=KEY) as gateway,
             aai.AsyncTextToSpeech(api_key=KEY) as tts,
             AsyncRealTimeTranscriber(options) as stt,
         ):
-            session = Session(ws, mode, gateway, tts)
+            session = Session(ws, mode, gateway, tts, journal)
             stt.on(RealTimeEvents.Begin, ready)
             stt.on(RealTimeEvents.SpeechStarted, session.speech_started)
             stt.on(RealTimeEvents.Turn, process)
@@ -194,8 +213,16 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool
                 if ws.application_state != WebSocketState.CONNECTED:
                     return
                 async with asyncio.timeout(600):
-                    async for data in ws.iter_bytes():
-                        if len(data) != 3200:  # 100 ms of mono PCM16 at 16 kHz
+                    while True:
+                        packet = await ws.receive()
+                        if packet["type"] == "websocket.disconnect":
+                            break
+                        try:
+                            if packet.get("text") is not None:
+                                journal.timing(packet["text"])
+                                continue
+                            data = journal.frame(packet["bytes"])
+                        except (ValueError, KeyError):
                             await ws.close(code=1003)
                             break
                         if not session.chat.complete:
@@ -203,11 +230,15 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool
             finally:
                 closing = True
                 await session.cancel()
+
+    try:
+        with Journal(mode, settings, MODEL) as journal:
+            await stream(journal)
     except WebSocketDisconnect:
         pass
     except Exception:
         with suppress(WebSocketDisconnect, RuntimeError):
-            await ws.send_json({"type": "error", "text": "Session ended. Check access or start again."})
+            await ws.send_json({"type": "error", "text": "Session ended. Check access and session storage."})
             await ws.close()
 
 

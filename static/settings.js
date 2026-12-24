@@ -1,3 +1,4 @@
+let savedClip;
 const presets = {
   "Balanced": [128, 1280, 500, .2],
   "Longer pauses": [1100, 1800, 500, .2],
@@ -38,7 +39,8 @@ function configuration() {
   return {
     ...Object.fromEntries(ranges.map(id => [id, $(id).valueAsNumber])),
     languages: $("languages").value, terms,
-    source: $("clip").files.length ? "file" : "microphone",
+    record: $("record").checked,
+    source: savedClip || $("clip").files.length ? "file" : "microphone",
   };
 }
 
@@ -56,13 +58,13 @@ function bindSettings() {
       showSettings();
     };
   }
-  $("clearClip").onclick = () => { $("clip").value = ""; showInput(); };
-  $("clip").onchange = showInput;
+  $("clearClip").onclick = () => { $("clip").value = ""; savedClip = null; showInput(); };
+  $("clip").onchange = () => { savedClip = null; showInput(); };
   showSettings();
 }
 
 function showInput() {
-  const file = $("clip").files[0];
+  const file = savedClip || $("clip").files[0];
   $("clearClip").hidden = !file;
   $("inputMode").textContent = file ? "File · " + file.name : "Microphone";
   $("start").querySelector("span").textContent = file ? "Run live replay" : "Start session";

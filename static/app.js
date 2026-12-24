@@ -5,6 +5,7 @@ bindSettings();
 
 function publishTiming() {
   $("export").disabled = !timings.length;
+  if (current?.ws.readyState === WebSocket.OPEN) current.ws.send(JSON.stringify(timings.at(-1)));
   document.dispatchEvent(new CustomEvent("turn-timing", {detail: {...timings.at(-1)}}));
 }
 
@@ -16,7 +17,7 @@ $("export").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
-const privacy = "Audio and text go to AssemblyAI. Use headphones for best results.";
+const privacy = "Audio and text go to AssemblyAI. Transcripts, settings and timing stay in sessions/ on this server.";
 const idle = () => mode === "coach" ? "Pitch, two questions, then feedback" : "Ready when you are";
 
 for (const [index, height] of [9,21,36,17,48,66,40,24,44,27,16,9].entries()) {
@@ -42,6 +43,7 @@ function clearMetrics() {
 }
 
 function setMode(value) {
+  closeReview();
   mode = value;
   const coach = mode === "coach";
   $("tutor").setAttribute("aria-pressed", !coach);
@@ -88,6 +90,10 @@ function stopAudio(s) {
   s.done = false;
 }
 
+function lockControls(locked) {
+  for (const id of ["record", "history", "controls", "patient", "tutor", "coach"]) $(id).disabled = locked;
+}
+
 function stop(s, reason = "Session ended") {
   if (current !== s) return;
   current = null;
@@ -99,15 +105,20 @@ function stop(s, reason = "Session ended") {
   $("wave").classList.remove("active");
   $("state").textContent = reason;
   $("partial").textContent = "";
+  $("record").checked = false;
   showInput();
   $("mic").hidden = true;
-  $("controls").disabled = $("patient").disabled = $("tutor").disabled = $("coach").disabled = false;
+  lockControls(false);
   log(s, reason);
 }
 
 function finished(s) {
   if (s.sources.size || !s.done) return;
-  if (s.complete) return stop(s, "Interview complete");
+  if (s.complete) {
+    // Let the final recording packet cross the socket before closing.
+    s.timer = setTimeout(() => stop(s, "Interview complete"), s.record ? 150 : 0);
+    return;
+  }
   $("state").textContent = s.muted ? "Muted" : "Listening";
 }
 
@@ -119,6 +130,7 @@ function play(s, data) {
   const source = s.ctx.createBufferSource();
   source.buffer = buffer;
   source.connect(s.ctx.destination);
+  if (s.record) source.connect(s.capture, 0, 1);
   s.sources.add(source);
   source.onended = () => {
     s.sources.delete(source);
@@ -206,6 +218,7 @@ function receive(s, data) {
       appendTurn(false, msg.lines);
       s.complete = msg.complete;
       if (s.complete) {
+        if (s.file) s.input.stop();
         s.stream?.getTracks().forEach(track => track.stop());
         $("mic").hidden = true;
       }
@@ -229,9 +242,10 @@ async function start() {
   reset();
   $("advanced").open = false;
   const s = current = {sources: new Set(), next:0, start:performance.now()};
-  $("controls").disabled = $("patient").disabled = $("tutor").disabled = $("coach").disabled = true;
+  lockControls(true);
   $("mic").textContent = "Mute";
-  s.file = $("clip").files[0];
+  s.record = settings.record;
+  s.file = savedClip || $("clip").files[0];
   showInput();
   $("start").querySelector("span").textContent = "End session";
   $("state").textContent = s.file ? "Loading recording…" : "Allow microphone access";
@@ -246,20 +260,29 @@ async function start() {
       if (current !== s) return;
       if (buffer.duration > 570) return stop(s, "Choose a clip under 9½ minutes.");
       s.input = s.ctx.createBufferSource();
-      s.input.buffer = buffer;
+      // Files can be stereo session recordings. Keep only the learner.
+      const learner = s.ctx.createBuffer(1, buffer.length, buffer.sampleRate);
+      learner.copyToChannel(buffer.getChannelData(0), 0);
+      s.input.buffer = learner;
     } else {
       const stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
       if (current !== s) return stream.getTracks().forEach(track => track.stop());
       s.stream = stream;
       s.input = s.ctx.createMediaStreamSource(stream);
     }
-    s.capture = new AudioWorkletNode(s.ctx, "capture");
+    s.capture = new AudioWorkletNode(s.ctx, "capture", {
+      numberOfInputs: s.record ? 2 : 1, processorOptions: {record: s.record},
+    });
     s.capture.port.onmessage = ({data}) => {
-      if (s.ws.readyState !== WebSocket.OPEN || current !== s || s.complete) return;
-      if (s.ws.bufferedAmount > 64000) return stop(s, "Audio connection too slow. Please retry.");
+      if (s.ws.readyState !== WebSocket.OPEN || current !== s || (s.complete && !s.record)) return;
+      if (s.ws.bufferedAmount > (s.record ? 128000 : 64000)) return stop(s, "Audio connection too slow. Please retry.");
       s.captureStart ??= data.start;
       if (!s.muted && data.signal != null) s.lastSignal = data.start + data.signal;
-      s.ws.send(s.muted ? new ArrayBuffer(3200) : data.pcm);
+      if (s.muted || s.complete) {
+        const pcm = new Int16Array(data.pcm);
+        for (let i=0; i<pcm.length; i+=s.record ? 2 : 1) pcm[i] = 0;
+      }
+      s.ws.send(data.pcm);
     };
     $("state").textContent = "Connecting to AssemblyAI…";
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
