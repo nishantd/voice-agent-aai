@@ -2,6 +2,7 @@
 class Capture extends AudioWorkletProcessor {
   constructor() {
     super();
+    this.silence = new Float32Array(128);
     this.samples = new Int16Array(1600);
     this.used = 0;
     this.energy = 0;
@@ -9,7 +10,8 @@ class Capture extends AudioWorkletProcessor {
   }
 
   process(inputs) {
-    const channel = inputs[0][0];
+    // Keep sending silence past the file end so the recognizer finalizes.
+    const channel = inputs[0][0] || this.silence;
     if (channel) {
       for (let i = 0; i < channel.length; i++) {
         const value = channel[i];

@@ -12,7 +12,6 @@ import uvicorn
 from assemblyai.streaming.v3 import (
     AsyncRealTimeTranscriber,
     RealTimeEvents,
-    RealTimeParameters,
     RealTimeTranscriberOptions,
 )
 from dotenv import load_dotenv
@@ -21,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.websockets import WebSocketState
 
 from conversation import Conversation
+from settings import Settings
 
 ROOT = Path(__file__).parent
 load_dotenv(ROOT / ".env")
@@ -138,7 +138,7 @@ class Session:
 
 
 @app.websocket("/voice/{mode}")
-async def voice(ws: WebSocket, mode: str, patient: bool = False):
+async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool = False):
     origin = urlsplit(ws.headers.get("origin", ""))
     if origin.netloc != ws.headers.get("host") or mode not in ("tutor", "coach"):
         await ws.close(code=1008)
@@ -148,6 +148,17 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False):
         await ws.send_json({"type": "error", "text": "Set ASSEMBLYAI_API_KEY and restart."})
         await ws.close()
         return
+    settings = Settings(minimum=1100, maximum=1800) if patient else Settings()
+    if configure:
+        try:
+            async with asyncio.timeout(8):
+                settings = Settings.model_validate_json(await ws.receive_text())
+        except WebSocketDisconnect:
+            return
+        except (TimeoutError, KeyError, ValueError):
+            await ws.send_json({"type": "error", "text": "Check your advanced settings and try again."})
+            await ws.close(code=1008)
+            return
     options = RealTimeTranscriberOptions(api_key=KEY, connect_timeout=5, max_connection_retries=1)
 
     closing = False
@@ -179,12 +190,7 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False):
             stt.on(RealTimeEvents.Error, failed)
             stt.on(RealTimeEvents.Termination, failed)
             try:
-                await stt.connect(RealTimeParameters(
-                    sample_rate=16000, speech_model="universal-3-5-pro",
-                    min_turn_silence=1100 if patient else None,
-                    max_turn_silence=1800 if patient else None,
-                    language_codes=["en", "es", "fr"] if mode == "tutor" else ["en"],
-                ))
+                await stt.connect(settings.parameters(mode))
                 if ws.application_state != WebSocketState.CONNECTED:
                     return
                 async with asyncio.timeout(600):

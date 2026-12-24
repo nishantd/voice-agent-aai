@@ -68,3 +68,27 @@ summary { cursor: pointer }
 #export:disabled { visibility: hidden }
 #pace { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 14px }
 #patient { accent-color: #e2fb89; width: 16px; height: 16px }
+
+[hidden] { display: none !important }
+main > *, .knobs > * { min-width: 0 }
+#advanced { grid-column: 1/-1; margin: 0; background: #fff; border: 1px solid #dedfd8; border-radius: 20px; padding: 16px 24px }
+#advanced summary { color: #183f36; font-size: 15px; overflow-wrap: anywhere }
+#advanced summary span { font-size: 13px; color: #566760; margin-left: 16px }
+#inputMode { float: right; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#controls { border: 0; border-top: 1px solid #e8eae2; margin: 16px 0 0; padding: 18px 0 6px; min-width: 0 }
+.presets { display: flex; flex-wrap: wrap; gap: 5px }
+.presets button, #clearClip { background: #f0f2eb; padding: 9px 14px }
+.presets button[aria-pressed=true] { background: #183f36; color: white }
+.knobs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; margin: 24px 0 }
+#controls label { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 640 }
+#controls p { font-size: 13px; color: #566760; margin-top: 5px }
+#controls output { font-variant-numeric: tabular-nums; background: #edf6dc; color: #183f36 }
+#controls input, select { width: 100%; accent-color: #1c6046; margin: 12px 0 4px }
+#terms, select { font: inherit; background: #fff; color: inherit; border: 1px solid #ccd4ca; border-radius: 10px; padding: 9px }
+.replay { border-top: 1px solid #e8eae2; padding-top: 18px }
+#controls #clip { width: min(100%, 320px) }
+@media (max-width: 750px) {
+  .knobs { grid-template-columns: 1fr }
+  #advanced { padding: 15px }
+  #advanced summary span { display: block; float: none; margin: 4px 0 0; max-width: 100% }
+}

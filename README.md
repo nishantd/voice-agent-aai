@@ -17,9 +17,17 @@ The app binds to loopback for a single user. No public server, database, GPU, se
 
 The default is `qwen3.5-4b-32k-fast`. If you downloaded an earlier version, update `LLM_MODEL` in your local `.env` or remove that line to use the default. An existing environment value takes precedence over the file. The Gateway catalog can include models that your account cannot call. The default model accepts a temperature parameter but rejects `response_format`, so Lingo asks for JSON in the prompt and checks the structure in Python.
 
+## Live playground
+
+Open **Advanced settings** before starting. The three presets set both silence limits, interruption delay and speech threshold. The longer-pauses checkbox changes only silence limits. Try “Actually, French” during a reply at 500 ms and 0 ms interruption delay. This changes when the recognizer emits an early partial. Speech events can also stop playback, so the slider is not an exact stopwatch. Language hints and keyterms apply to recognition.
+
+For a repeatable demo, choose a consented learner-only WAV file under **Live replay**, then **Run live replay**. The browser plays it in real time, sending the same input through the real recognizer, tutor and speech service. No microphone access is required. The connection stays open for the reply. **End session** when done to stop billing. Repeat with one control changed. Select **Use microphone** to clear the file. The app accepts browser-decodable recordings up to 40 MB and 9½ minutes. Only the first channel enters recognition. Choose short clips to leave time for answers.
+
+Read [customer hypotheses and blog sources](CUSTOMER_PROBLEMS.md) for the recommended demo order. [Paired scenario tests](evaluation/README.md) isolate transcription from the rest of the agent.
+
 ## Try it
 
-Select **Allow longer pauses** before starting if you need more time to form a sentence. The longer setting requests a minimum of 1,100 ms and maximum of 1,800 ms of turn silence. The default leaves timing to the recognizer. Compare both with the same spoken prompt.
+Select **Allow longer pauses** before starting if you need more time to form a sentence. The longer setting requests a minimum of 1,100 ms and maximum of 1,800 ms of turn silence. Balanced explicitly requests 128 ms and 1,280 ms. Compare both with the same spoken prompt.
 
 - Ask “How do I order a coffee in Spanish?” Repeat the Spanish, then ask “And in French?” Listen for a French rendering of the same request.
 - Ask “Can you be the waiter in Madrid?” Try interrupting the reply with a new request.

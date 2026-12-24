@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lingo · Voice studio</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/settings.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -17,6 +18,61 @@
   <span class="provider">Powered by <strong>AssemblyAI</strong></span>
 </header>
 <main>
+  <details id="advanced">
+    <summary><strong>Advanced settings</strong><span id="profile"></span><span id="inputMode">Microphone</span></summary>
+    <fieldset id="controls">
+      <div class="presets">
+        <button data-preset="Balanced">Balanced</button>
+        <button data-preset="Longer pauses">Longer pauses</button>
+        <button data-preset="Fast response">Fast response</button>
+      </div>
+      <div class="knobs">
+        <div>
+          <label for="minimum">Minimum silence <output id="minimumValue" for="minimum"></output></label>
+          <input id="minimum" type="range" min="100" max="1500" value="128" aria-describedby="minHelp">
+          <p id="minHelp">How long to wait before checking for a complete thought. Raise this to give learners time to think.</p>
+        </div>
+        <div>
+          <label for="maximum">Maximum silence <output id="maximumValue" for="maximum"></output></label>
+          <input id="maximum" type="range" min="400" max="3000" value="1280" aria-describedby="maxHelp">
+          <p id="maxHelp">End the turn after this much silence even if the sentence seems unfinished. Lower values shorten awkward waits.</p>
+        </div>
+        <div>
+          <label for="delay">Interruption delay <output id="delayValue" for="delay"></output></label>
+          <input id="delay" type="range" min="0" max="1000" step="25" value="500" aria-describedby="delayHelp">
+          <p id="delayHelp">Try saying “Actually, French” over the tutor. At 0 ms the first partial can arrive earlier than at 500 ms. The service adds processing time. We stop playback on detected speech or a transcript.</p>
+        </div>
+        <div>
+          <label for="threshold">Speech threshold <output id="thresholdValue" for="threshold"></output></label>
+          <input id="threshold" type="range" min="0" max="1" step=".05" value=".2" aria-describedby="thresholdHelp">
+          <p id="thresholdHelp">Higher values classify more frames as silence. This can miss quiet words. It cannot tell your voice apart from an airport announcement.</p>
+        </div>
+        <div>
+          <label for="languages">Language hints</label>
+          <select id="languages">
+            <option value="default">Exercise default</option>
+            <option value="auto">No hints</option>
+            <option value="en">English</option>
+            <option value="en-es">English + Spanish</option>
+            <option value="en-fr">English + French</option>
+            <option value="en-es-fr">English + Spanish + French</option>
+          </select>
+          <p>Steer recognition toward expected languages. Tutor hints at all three by default. Coach hints at English.</p>
+        </div>
+        <div>
+          <label for="terms">Lesson vocabulary</label>
+          <input type="text" id="terms" maxlength="600" placeholder="Sagrada Família, Montmartre" autocomplete="off">
+          <p>Help the recognizer catch unfamiliar names. Separate up to ten terms with commas, 50 characters each.</p>
+        </div>
+      </div>
+      <div class="replay">
+        <label for="clip">Live replay</label>
+        <p>Choose a learner recording instead of the mic. Run it twice with different settings. Each run sends audio to AssemblyAI and uses credit. End the session after the reply.</p>
+        <input id="clip" type="file" accept="audio/*">
+        <button id="clearClip" hidden>Use microphone</button>
+      </div>
+    </fieldset>
+  </details>
   <section id="stage">
     <div class="eyebrow" id="tag">Spanish &amp; French</div>
     <h1 id="title">Practice out loud.</h1>

@@ -42,10 +42,17 @@ def exercise(page, port, tmp_path):
         return silent.stream;
     }""")
 
+    configurations = []
+
     def socket(ws):
         sockets.append(ws)
-        ws.on_message(lambda data: frames.append(len(data)))
-        ws.send(json.dumps({"type": "ready"}))
+        def receive(data):
+            if isinstance(data, bytes):
+                frames.append(len(data))
+            else:
+                configurations.append(json.loads(data))
+                ws.send(json.dumps({"type": "ready"}))
+        ws.on_message(receive)
 
     page.route_web_socket("**/voice/**", socket)
     page.goto(f"http://127.0.0.1:{port}")
@@ -53,7 +60,9 @@ def exercise(page, port, tmp_path):
     page.click("#start")
     page.wait_for_selector("#mic:visible")
     ws = sockets[0]
-    assert ws.url.endswith("/voice/tutor?patient=true")
+    assert ws.url.endswith("/voice/tutor?configure=true")
+    assert configurations[0]["minimum"] == 1100
+    assert page.is_disabled("#minimum")
     page.click("#mic")
     assert page.inner_text("#state") == "Muted"
     page.click("#mic")
@@ -83,4 +92,30 @@ def exercise(page, port, tmp_path):
     assert len(rows) == 2 and rows[0]["interrupted"] and rows[0]["patient"]
     assert rows[0]["llm_ms"] == 250 and "private transcript" not in path.read_text()
     assert set(frames) == {3200}
+    assert not errors
+
+    # A silent file ends before the first complete packet. Silence must continue
+    # after it ends to let the recognizer finalize without using a microphone.
+    import wave
+    clip = tmp_path / "silence.wav"
+    with wave.open(str(clip), "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", ""))
+        wav.writeframes(bytes(1600))
+    page.click("#advanced summary")
+    page.click('[data-preset="Fast response"]')
+    assert page.inner_text("#delayValue") == "0 ms"
+    page.fill("#minimum", "1100")
+    assert page.inner_text("#maximumValue") == "1100 ms"
+    page.fill("#terms", "Montmartre, Café")
+    page.set_input_files("#clip", clip)
+    page.evaluate("() => { navigator.mediaDevices.getUserMedia = () => { throw Error('unexpected mic') } }")
+    frames.clear()
+    page.click("#start")
+    page.wait_for_selector("text=File finished · End after reply")
+    page.wait_for_timeout(450)
+    assert len(frames) >= 2 and set(frames) == {3200}
+    assert configurations[-1]["terms"] == ["Montmartre", "Café"]
+    assert configurations[-1]["source"] == "file"
+    assert page.is_hidden("#mic")
+    page.click("#start")
     assert not errors
