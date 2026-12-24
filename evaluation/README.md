@@ -38,3 +38,16 @@ Add `--patient` to replay the same file with **Allow longer pauses** selected. R
 For new recordings use one mono 16 kHz PCM16 WAV per scenario, up to 60 seconds. Use separate reference files. Word error rate is word-level edit distance divided by the number of reference words across the entire clip. Splits are visible in the turn list even if WER is zero. For long pauses inspect whether the agent began too soon. An interrupted first stream can end before receiving a completion marker. The last reply must finish.
 
 The current runner uses `signal_to_playback_ms` (browser signal to scheduled playback) for the top-level percentiles. The earlier browser-baseline.json used `playback_ms` (last recognized word to scheduled playback). See [timing definitions](../EVALUATION.md#timing-definitions) before comparing results. It includes network transport but excludes speaker hardware. The runner counts only measured starts in latency percentiles. Inspect the errors, turn list and counts before comparing distributions. Use controlled, labeled recordings to estimate interruption latency or true end-of-speech latency. Repeat runs of a single clip do not measure generalization.
+
+## Paired speech recognition scenarios
+
+Run these from the repository root using the fixture above or an approved recording. Each command opens two live STT sessions, sends the same WAV at real-time speed and changes the selected setting. No LLM or TTS is called. Each WAV must be one utterance of 60 seconds or less, mono 16 kHz PCM16. Supply a local UTF-8 reference transcript.
+
+```bash
+uv run python -m evaluation.scenarios pause .venv/fixtures/jfk.wav --reference .venv/fixtures/jfk.txt --live
+uv run python -m evaluation.scenarios interrupt .venv/fixtures/jfk.wav --reference .venv/fixtures/jfk.txt --live
+uv run python -m evaluation.scenarios switch mixed.wav --reference mixed.txt --target pero --target perro --live
+uv run python -m evaluation.scenarios vocabulary lesson.wav --reference lesson.txt --target "Sagrada Família" --live
+```
+
+For the last two commands, record your own [scenario prompts](../CUSTOMER_PROBLEMS.md) and provide matching text. The reference stays local. Vocabulary targets go to the provider as keyterms in the second run. Use a single multiword target to require consecutive words in order. Count individual targets separately when there are intervening words. Check the reference and transcript order manually. First partial and final times start when streaming begins, including lead-in silence. Turn count can vary even if WER is zero. Repeat with the order counterbalanced before drawing conclusions.
