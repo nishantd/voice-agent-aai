@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lingo · Voice studio</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wordmark"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11"/><path d="M8 16v4m6-11v16m6-13v10m6-7v4" stroke="#e6fc80" stroke-width="3.5" stroke-linecap="round"/></svg>Lingo</div>
+  <nav aria-label="Exercise">
+    <button id="tutor" aria-pressed="true">Language tutor</button>
+    <button id="coach" aria-pressed="false">Pitch coach</button>
+  </nav>
+  <span class="provider">Powered by <strong>AssemblyAI</strong></span>
+</header>
+<main>
+  <section id="stage">
+    <div class="eyebrow" id="tag">Spanish &amp; French</div>
+    <h1 id="title">Practice out loud.</h1>
+    <p id="brief">Ask how to say a phrase, then try it yourself.</p>
+    <div id="orb" aria-hidden="true"><div id="wave"></div></div>
+    <div id="state" role="status">Ready when you are</div>
+    <div class="actions">
+      <button id="mic" hidden>Mute</button>
+      <button id="start" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg><span>Start session</span></button>
+    </div>
+    <small id="note">Checking connection…</small>
+  </section>
+  <section id="transcript">
+    <div class="row"><h2>Conversation</h2><output id="count">0 turns</output></div>
+    <div id="scroll">
+      <div id="empty">
+        <div class="eyebrow">Try saying</div>
+        <blockquote id="sample">“How do I order a coffee in Spanish?”</blockquote>
+        <p id="hint">Follow up with “And in French?” or ask to role-play at a café.</p>
+      </div>
+      <div id="log" role="log"></div>
+      <p id="partial"></p>
+    </div>
+  </section>
+  <section id="performance">
+    <div class="row"><h2>Turn timing</h2><span>Latest response · ms</span></div>
+    <div id="metrics">
+      <div>Turn detection<b id="endpoint">—</b></div>
+      <div>LLM response<b id="llm">—</b></div>
+      <div>First audio<b id="tts">—</b></div>
+      <div>To playback<b id="total">—</b></div>
+    </div>
+    <details><summary>Session events</summary><ol id="events"></ol></details>
+  </section>
+</main>
+</body>
+</html>

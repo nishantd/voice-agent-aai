@@ -1,2 +1,41 @@
-# voice-agent-aai
-Voice agent
+# Lingo · a voice tutor on AssemblyAI
+
+Ask how to say something in Spanish or French, practice the phrase, or role-play a situation. Switch to **Pitch coach** for a short investor interview. It takes a pitch, asks two questions one at a time, then gives a strength, a gap and one next step based on the answers.
+
+## Run on your laptop
+
+Use Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). Open a terminal in this checkout.
+
+1. Run `uv sync --locked`. Copy `.env.example` to `.env` if you don't already have one.
+2. Put a project key from the [AssemblyAI dashboard](https://www.assemblyai.com/dashboard) in `.env` as `ASSEMBLYAI_API_KEY`. You can also export it. Never put the key in browser code or commit the file. The project needs Streaming STT, LLM Gateway and TTS access and credit. Live sessions can incur charges.
+3. Run `uv run python check_access.py` to list models privately and check that the configured model is listed. Set `LLM_MODEL` in `.env` if your project needs a different model that supports JSON responses. Model listing alone does not verify inference access.
+4. Run `uv run python main.py`. Open [localhost:9000](http://localhost:9000) in Chrome, click **Start session**, allow the microphone and wait for **Listening**. Headphones reduce echo. Restart after changing settings.
+
+The app binds to loopback for a single user. No public server, database, GPU, separate OpenAI key or telephony account is required. The microphone and speakers are on the browser device. Internet access is required for the AI services, even when running locally. Cloud secrets do not transfer to your laptop.
+
+## Try it
+
+- Ask “How do I order a coffee in Spanish?” Repeat the Spanish, then ask “And in French?” Listen for a French rendering of the same request.
+- Ask “Can you be the waiter in Madrid?” Try interrupting the reply with a new request.
+- End the session. Select **Pitch coach** and give a short, uninterrupted pitch. Pause after each answer. The coach treats each finalized speech turn as one answer. There is no timer or pitch score.
+
+The timing panel is blank until you speak. Expand **Session events** for the order of events. If the UI says access is missing, check the project key and restart. For transcription failures verify WebSocket access to `streaming.assemblyai.com`. The US Gateway and TTS hosts are `llmgw.us.assemblyai.com` and `tts.us.assemblyai.com`. Browser microphone access requires localhost or HTTPS.
+
+## How it works
+
+```text
+Browser microphone → AudioWorklet → FastAPI WebSocket → AssemblyAI streaming STT
+    ↑                                                        ↓ finalized turn
+Browser playback ← PCM stream ← AssemblyAI TTS ← validated lines ← LLM Gateway
+```
+
+- [Browser](static/app.js) sends 100 ms frames of 16 kHz mono PCM16. Mute disables the microphone track and sends silence to keep timing aligned. Muting leaves the provider session open. End the session to release it.
+- [Server](main.py) uses the [AssemblyAI Python SDK](https://pypi.org/project/assemblyai/1.12.1/) directly. One WebSocket carries events and binary audio. This keeps the local demo to one process. WebRTC would be worth revisiting for unreliable networks. Streaming uses `universal-3-5-pro` with English, Spanish and French hints for tutoring. Partials update the UI. Only a new finalized turn triggers a response.
+- [Conversation](conversation.py) sends the latest six exchanges and the current request to Gateway. It validates the complete JSON reply before speaking. This adds a wait for the full text but lets us select the right voice for each language and enforce the interview sequence. Invalid formatting gets one retry. TTS streams raw 24 kHz PCM in line order. New speech cancels pending work and clears scheduled playback.
+- This app keeps conversation state in memory per connection. It sends audio to AssemblyAI and text to its Gateway, downstream model provider and TTS service. Review provider retention policies before using customer data. Sessions time out after ten minutes. There is no authentication for public deployment.
+
+## Checks and limitations
+
+Run `uv run python -m pytest -q` without credentials for mocked pipeline, interview, interruption, origin and missing-key checks. Then use the live script above to verify access, language quality and latency. A transcript can show word choice but cannot certify pronunciation. An interrupted reply can remain in text history even when only part played. Long pauses can split one founder answer into two turns.
+
+See [the customer evaluation plan](EVALUATION.md) for measurements, comparison cases and rollout criteria.

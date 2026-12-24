@@ -1,0 +1,223 @@
+const $ = id => document.getElementById(id);
+let mode = "tutor", current, turns = 0;
+const privacy = "Audio and text go to AssemblyAI. Use headphones for best results.";
+const idle = () => mode === "coach" ? "Pitch, two questions, then feedback" : "Ready when you are";
+
+for (const [index, height] of [9,21,36,17,48,66,40,24,44,27,16,9].entries()) {
+  const bar = document.createElement("i");
+  bar.style.height = height + "px";
+  bar.style.animationDelay = -index * .28 + "s";
+  $("wave").append(bar);
+}
+
+function reset() {
+  turns = 0;
+  $("log").replaceChildren();
+  $("events").replaceChildren();
+  $("empty").hidden = false;
+  $("count").textContent = "0 turns";
+  $("state").textContent = idle();
+  clearMetrics();
+}
+
+function clearMetrics() {
+  for (const id of ["endpoint", "llm", "tts", "total"]) $(id).textContent = "—";
+}
+
+function setMode(value) {
+  mode = value;
+  const coach = mode === "coach";
+  $("tutor").setAttribute("aria-pressed", !coach);
+  $("coach").setAttribute("aria-pressed", coach);
+  $("tag").textContent = coach ? "Founder practice" : "Spanish & French";
+  $("title").textContent = coach ? "Pitch your startup." : "Practice out loud.";
+  $("brief").textContent = coach ? "Give a short pitch, then answer two follow-ups." : "Ask how to say a phrase, then try it yourself.";
+  $("sample").textContent = coach ? "“We help small cafés predict how much to bake each day.”" : "“How do I order a coffee in Spanish?”";
+  $("hint").textContent = coach ? "Explain who has the problem and how you solve it. Pause to let the coach respond." : "Follow up with “And in French?” or ask to role-play at a café.";
+  reset();
+}
+
+function appendTurn(user, lines) {
+  $("partial").textContent = "";
+  $("empty").hidden = true;
+  const card = document.createElement("article");
+  const name = document.createElement("b");
+  name.textContent = user ? "You" : (mode === "coach" ? "Pitch coach" : "Lingo");
+  if (user) card.className = "user";
+  card.append(name);
+  for (const line of lines) {
+    const p = document.createElement("p");
+    p.lang = {english:"en", spanish:"es", french:"fr"}[line.language] || "en";
+    p.textContent = line.text;
+    card.append(p);
+  }
+  $("log").append(card);
+  $("scroll").scrollTop = $("scroll").scrollHeight;
+}
+
+function log(s, message) {
+  const li = document.createElement("li");
+  li.textContent = ((performance.now()-s.start)/1000).toFixed(2) + "s  " + message;
+  $("events").prepend(li);
+}
+
+function stopAudio(s) {
+  for (const source of s.sources) {
+    source.onended = null;
+    source.stop();
+  }
+  s.sources.clear();
+  s.next = 0;
+  s.done = false;
+}
+
+function stop(s, reason = "Session ended") {
+  if (current !== s) return;
+  current = null;
+  clearTimeout(s.timer);
+  stopAudio(s);
+  s.ws?.close();
+  s.stream?.getTracks().forEach(track => track.stop());
+  s.ctx?.close();
+  $("wave").classList.remove("active");
+  $("state").textContent = reason;
+  $("partial").textContent = "";
+  $("start").querySelector("span").textContent = "Start session";
+  $("mic").hidden = true;
+  $("tutor").disabled = $("coach").disabled = false;
+  log(s, reason);
+}
+
+function finished(s) {
+  if (s.sources.size || !s.done) return;
+  if (s.complete) return stop(s, "Interview complete");
+  $("state").textContent = s.muted ? "Muted" : "Listening";
+}
+
+function play(s, data) {
+  const pcm = new Int16Array(data);
+  const buffer = s.ctx.createBuffer(1, pcm.length, 24000);
+  const out = buffer.getChannelData(0);
+  for (let i=0; i<pcm.length; i++) out[i] = pcm[i]/32768;
+  const source = s.ctx.createBufferSource();
+  source.buffer = buffer;
+  source.connect(s.ctx.destination);
+  s.sources.add(source);
+  source.onended = () => {
+    s.sources.delete(source);
+    finished(s);
+  };
+  const at = Math.max(s.next, s.ctx.currentTime + .015);
+  source.start(at);
+  if (!s.next) {
+    $("state").textContent = "Speaking";
+    if (s.wordEnd != null) $("total").textContent = Math.round(at * 1000 - s.wordEnd);
+    log(s, "Playback scheduled");
+  }
+  s.next = at + buffer.duration;
+}
+
+function receive(s, data) {
+  if (current !== s) return;
+  if (data instanceof ArrayBuffer) return play(s, data);
+  const msg = JSON.parse(data);
+  switch (msg.type) {
+    case "error": return stop(s, msg.text);
+    case "ready":
+      clearTimeout(s.timer);
+      s.input.connect(s.capture).connect(s.ctx.destination);
+      $("state").textContent = mode === "coach" ? "Listening for your pitch" : "Listening";
+      $("mic").hidden = false;
+      $("wave").classList.add("active");
+      log(s, "Transcription connected");
+      break;
+    case "speech":
+      log(s, s.sources.size ? "Playback interrupted" : "Speech detected");
+      stopAudio(s);
+      $("state").textContent = "Listening";
+      break;
+    case "partial":
+      $("partial").textContent = msg.text;
+      $("scroll").scrollTop = $("scroll").scrollHeight;
+      break;
+    case "user":
+      clearMetrics();
+      s.wordEnd = msg.end_ms == null ? null : s.captureStart + msg.end_ms;
+      if (s.wordEnd != null) $("endpoint").textContent = Math.round(s.ctx.currentTime * 1000 - s.wordEnd);
+      $("state").textContent = "Thinking…";
+      turns++;
+      $("count").textContent = turns === 1 ? "1 turn" : turns + " turns";
+      appendTurn(true, [msg]);
+      log(s, "Turn finalized");
+      break;
+    case "reply":
+      $("llm").textContent = msg.llm_ms;
+      appendTurn(false, msg.lines);
+      s.complete = msg.complete;
+      if (s.complete) {
+        s.stream.getTracks().forEach(track => track.stop());
+        $("mic").hidden = true;
+      }
+      log(s, "Reply received");
+      break;
+    case "audio":
+      $("tts").textContent = msg.tts_ms;
+      log(s, "First audio");
+      break;
+    case "done":
+      s.done = true;
+      finished(s);
+  }
+}
+
+async function start() {
+  reset();
+  const s = current = {sources: new Set(), next:0, start:performance.now()};
+  $("tutor").disabled = $("coach").disabled = true;
+  $("start").querySelector("span").textContent = "End session";
+  $("mic").textContent = "Mute";
+  $("state").textContent = "Allow microphone access";
+  try {
+    s.ctx = new AudioContext({sampleRate:16000});
+    await s.ctx.resume();
+    await s.ctx.audioWorklet.addModule("/capture.js");
+    if (current !== s) return;
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+    if (current !== s) return stream.getTracks().forEach(track => track.stop());
+    s.stream = stream;
+    s.input = s.ctx.createMediaStreamSource(stream);
+    s.capture = new AudioWorkletNode(s.ctx, "capture");
+    s.capture.port.onmessage = ({data}) => {
+      if (s.ws.readyState !== WebSocket.OPEN || current !== s || s.complete) return;
+      if (s.ws.bufferedAmount > 64000) return stop(s, "Audio connection too slow. Please retry.");
+      s.captureStart ??= s.ctx.currentTime * 1000 - 100;
+      s.ws.send(s.muted ? new ArrayBuffer(3200) : data);
+    };
+    $("state").textContent = "Connecting to AssemblyAI…";
+    const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    s.ws = new WebSocket(protocol + "//" + location.host + "/voice/" + mode);
+    s.ws.binaryType = "arraybuffer";
+    s.ws.onmessage = ({data}) => receive(s, data);
+    s.ws.onclose = () => stop(s, "Disconnected. Start again to reconnect.");
+    s.timer = setTimeout(() => stop(s, "Connection timed out. Check access."), 18000);
+  } catch {
+    stop(s, "Check microphone access and use Chrome on localhost or HTTPS.");
+  }
+}
+
+$("tutor").onclick = () => setMode("tutor");
+$("coach").onclick = () => setMode("coach");
+$("start").onclick = () => current ? stop(current) : start();
+$("mic").onclick = () => {
+  const s = current;
+  s.muted = !s.muted;
+  s.stream.getAudioTracks()[0].enabled = !s.muted;
+  $("mic").textContent = s.muted ? "Unmute" : "Mute";
+  $("wave").classList.toggle("active", !s.muted);
+  $("state").textContent = s.muted ? "Muted" : "Listening";
+};
+window.addEventListener("pagehide", () => current && stop(current));
+fetch("/status").then(r => r.json()).then(({configured}) => {
+  $("note").textContent = configured ? privacy : "Set ASSEMBLYAI_API_KEY in .env and restart the server.";
+  $("start").disabled = !configured;
+}).catch(() => $("note").textContent = "Server unavailable. Refresh to retry.");

@@ -1,0 +1,65 @@
+* { box-sizing: border-box }
+:root { font: 16px/1.45 system-ui,sans-serif; color: #1b302c; background: #f6f6f0 }
+body, h1, h2, p, blockquote { margin: 0 }
+header, main { width: min(1120px, 93%); margin: auto }
+header, .wordmark, nav, .row, .actions, #start { display: flex; align-items: center; gap: 10px }
+header, .row { justify-content: space-between }
+header { padding: 26px 0 34px }
+.wordmark { font-size: 26px; font-weight: 750; letter-spacing: -1.5px }
+.wordmark svg { fill: #173e34 }
+.provider, .row span, output, small, summary, #events { font-size: 13px; color: #566760 }
+nav { background: #e8eae2; gap: 2px; border-radius: 40px; padding: 4px }
+button { cursor: pointer; font: 600 14px system-ui; color: inherit; border: 0; border-radius: 40px; background: transparent; padding: 12px 20px }
+button:hover:enabled { filter: brightness(.94) }
+button:disabled { cursor: default }
+button[aria-pressed=true] { background: white; box-shadow: 0 1px 4px #203b3220 }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding-bottom: 36px }
+section { border-radius: 26px; background: #fff; padding: 30px; border: 1px solid #dedfd8 }
+#stage { text-align: center; background: #183f36; color: #fff; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center }
+.eyebrow { font-weight: 650; text-transform: uppercase; letter-spacing: 2px; font-size: 11px; color: #60786a }
+#tag { color: #e2fb89; margin-top: 4px }
+h1 { font: 400 clamp(30px,3.5vw,46px)/1.12 Georgia,serif; letter-spacing: -1.6px; margin: 12px 0 }
+#brief, small { color: #c6d9d0 }
+#brief { font-size: 15px }
+#orb { width: 182px; height: 182px; border-radius: 100%; display: grid; place-items: center; margin: 38px auto 30px; background: radial-gradient(circle at 38% 20%,#f9ffb1,#c5ed76 44%,#64bf97 78%,#42a08f); box-shadow: 0 0 0 12px #c5ed7610, 0 0 0 24px #c5ed7608 }
+#wave { display: flex; align-items: center; gap: 5px }
+#wave i { width: 5px; border-radius: 4px; background: #173e34 }
+.active i { animation: talk .62s ease-in-out infinite alternate }
+@keyframes talk { to { transform: scaleY(.24) } }
+@media (prefers-reduced-motion: reduce) { .active i { animation: none } }
+#state { font-size: 15px }
+.actions { margin: 24px auto 14px }
+#start { justify-content: center; background: #e2fb89; color: #193c31; padding: 16px 28px; font-size: 16px }
+#start:disabled { opacity: .65 }
+#mic { padding: 16px; border: 1px solid #ffffff60 }
+#transcript { display: flex; flex-direction: column }
+h2 { font-size: 19px; font-weight: 630; letter-spacing: -.6px }
+output { background: #f0f2eb; border-radius: 24px; padding: 5px 12px }
+#scroll { height: 410px; flex: 1 0 auto; overflow-y: auto; margin-top: 18px; display: flex; flex-direction: column }
+#empty { margin: auto 4%; border-left: 3px solid #b0d95f; padding: 0 20px }
+blockquote { margin: 14px 0; font: 28px/1.24 Georgia,serif; letter-spacing: -.5px }
+#hint, #partial { color: #617168; font-size: 15px }
+article { border-radius: 16px; padding: 15px 18px; margin: 0 6% 12px 0; background: #edf6dc; overflow-wrap: anywhere }
+article.user { background: #f4f4ef; margin: 0 0 12px 6% }
+article b { font-size: 12px; color: #53624f }
+article p { margin-top: 5px }
+article p:not([lang=en]) { font: 24px Georgia,serif }
+#performance { grid-column: 1/-1 }
+#metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 20px; gap: 16px; color: #576d61; font-size: 14px }
+#metrics div { border-left: 2px solid #dce6d1; padding-left: 14px }
+#metrics div:last-child { border-color: #85ab3b }
+#metrics b { display: block; font-size: 26px; font-weight: 550; color: #183f36; font-variant-numeric: tabular-nums }
+details { margin-top: 18px }
+summary { cursor: pointer }
+#events { font-family: monospace; padding-left: 22px }
+@media (max-width: 750px) {
+  header { flex-wrap: wrap; padding: 18px 0 }
+  .provider { display: none }
+  button { font-size: 12px; padding: 10px }
+  main { grid-template-columns: 1fr }
+  section { padding: 22px }
+  #metrics { grid-template-columns: 1fr 1fr }
+  #scroll { height: 300px }
+  .wordmark { font-size: 20px; gap: 5px }
+  #orb { width: 148px; height: 148px }
+}
