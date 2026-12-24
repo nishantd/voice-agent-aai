@@ -4,15 +4,27 @@ class Capture extends AudioWorkletProcessor {
     super();
     this.samples = new Int16Array(1600);
     this.used = 0;
+    this.energy = 0;
+    this.lastSignal = null;
   }
 
   process(inputs) {
     const channel = inputs[0][0];
     if (channel) {
-      for (const value of channel) {
+      for (let i = 0; i < channel.length; i++) {
+        const value = channel[i];
+        this.energy += value * value;
         this.samples[this.used++] = Math.max(-32768, Math.min(32767, value * 32768));
+        // Time 20 ms windows above -35 dBFS. This never gates transcription.
+        if (this.used % 320 === 0) {
+          if (this.energy / 320 > 10 ** (-35 / 10)) this.lastSignal = this.used / 16;
+          this.energy = 0;
+        }
         if (this.used === this.samples.length) {
-          this.port.postMessage(this.samples.buffer, [this.samples.buffer]);
+          const start = (currentFrame + i + 1) * 1000 / sampleRate - 100;
+          const pcm = this.samples.buffer;
+          this.port.postMessage({pcm, start, signal: this.lastSignal}, [pcm]);
+          this.lastSignal = null;
           this.samples = new Int16Array(1600);
           this.used = 0;
         }

@@ -4,9 +4,9 @@ Use the same project and model for comparison runs. Both live commands use Assem
 
 ## Tutor behavior
 
-Run `uv run python -m evaluation.tutor --live` from the repository root. Review every reply in the JSON. The twelve cases include three context switches and independent requests in Spanish and French. A match requires an expected contiguous word group on a line tagged for the requested language. Matching ignores punctuation and case and preserves accents. Inspect plausible synonyms, negations, register and other mistakes manually.
+Run `uv run python -m evaluation.tutor --live` from the repository root. Review every reply in the JSON. Add `--holdout` for six more cases kept separate from the initial phrasebook. The twelve default cases include three context switches and independent requests in Spanish and French. A match requires an expected contiguous word group on a line tagged for the requested language. Matching ignores punctuation and case and preserves accents. Inspect plausible synonyms, negations, register and other mistakes manually.
 
-Each independent case gets fresh conversation history. Follow-ups reuse the previous conversation. Latency includes the complete response, validation and any retry. Failed requests count as misses and have no latency sample. P50 and P95 are nearest ranks. With twelve timings the P95 is the maximum.
+The CLI waits 2.1 seconds between cases to reduce rate-limit pressure. That wait is outside the measured latency. It stops early for authentication errors and HTTP 429. Each independent case gets fresh conversation history. Follow-ups reuse the previous conversation. Latency includes the complete response, validation and any retry. Failed requests count as misses and have no latency sample. P50 and P95 are nearest ranks. With twelve timings the P95 is the maximum.
 
 ## Browser replay
 
@@ -33,6 +33,8 @@ uv run --group evaluation python -m evaluation.replay --live .venv/fixtures/jfk.
   --reference .venv/fixtures/jfk.txt --repeat 3
 ```
 
+Add `--patient` to replay the same file with **Allow longer pauses** selected. Run `uv run --group evaluation python -m pytest -q` with Chromium installed for the offline browser test.
+
 For new recordings use one mono 16 kHz PCM16 WAV per scenario, up to 60 seconds. Use separate reference files. Word error rate is word-level edit distance divided by the number of reference words across the entire clip. Splits are visible in the turn list even if WER is zero. For long pauses inspect whether the agent began too soon. An interrupted first stream can end before receiving a completion marker. The last reply must finish.
 
-Timing starts at the recognizer's last word timestamp and ends at scheduled playback. It includes network transport but excludes speaker hardware. The runner counts only measured starts in latency percentiles. Inspect the errors, turn list and counts before comparing distributions. Use controlled, labeled recordings to estimate interruption latency or true end-of-speech latency. Repeat runs of a single clip do not measure generalization.
+The current runner uses `signal_to_playback_ms` (browser signal to scheduled playback) for the top-level percentiles. The earlier browser-baseline.json used `playback_ms` (last recognized word to scheduled playback). See [timing definitions](../EVALUATION.md#timing-definitions) before comparing results. It includes network transport but excludes speaker hardware. The runner counts only measured starts in latency percentiles. Inspect the errors, turn list and counts before comparing distributions. Use controlled, labeled recordings to estimate interruption latency or true end-of-speech latency. Repeat runs of a single clip do not measure generalization.

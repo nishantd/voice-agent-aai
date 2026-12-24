@@ -66,3 +66,5 @@ summary { cursor: pointer }
 
 #export { float: right; margin-top: 16px; padding: 0; text-decoration: underline; font-size: 13px }
 #export:disabled { visibility: hidden }
+#pace { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 14px }
+#patient { accent-color: #e2fb89; width: 16px; height: 16px }

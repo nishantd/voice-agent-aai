@@ -27,6 +27,7 @@
       <button id="mic" hidden>Mute</button>
       <button id="start" disabled><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg><span>Start session</span></button>
     </div>
+    <label id="pace"><input type="checkbox" id="patient"> Allow longer pauses</label>
     <small id="note">Checking connection…</small>
   </section>
   <section id="transcript">
@@ -44,10 +45,10 @@
   <section id="performance">
     <div class="row"><h2>Turn timing</h2><span>Latest response · ms</span></div>
     <div id="metrics">
-      <div>Turn detection<b id="endpoint">—</b></div>
+      <div>Signal to transcript<b id="endpoint">—</b></div>
       <div>LLM response<b id="llm">—</b></div>
       <div>First audio<b id="tts">—</b></div>
-      <div>To playback<b id="total">—</b></div>
+      <div>Signal to playback<b id="total">—</b></div>
     </div>
     <button id="export" disabled>Save timings</button>
     <details><summary>Session events</summary><ol id="events"></ol></details>

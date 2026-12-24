@@ -114,16 +114,31 @@ class Session:
                 await self.ws.send_json({"type": "done"})
         except WebSocketDisconnect:
             return
+        except aai.LLMGatewayError as exc:
+            if exc.status_code == 429:
+                await self.report("Gateway rate limit reached. Wait a minute, then repeat your turn.")
+            elif exc.status_code in (400, 401, 403):
+                await self.report("Check your API key and LLM_MODEL access.", fatal=True)
+            else:
+                await self.report("Gateway unavailable. Please repeat your turn.")
+        except TimeoutError:
+            await self.report(f"{stage} timed out. Please try again.")
         except Exception:
-            await self.report(stage)
+            if stage == "speech synthesis":
+                await self.report("Audio unavailable. Read the reply above.")
+            else:
+                await self.report("No valid tutor or coach reply. Please try again.")
 
-    async def report(self, stage):
+    async def report(self, text, fatal=False):
+        # A failed generation leaves history intact. A failed synthesis still
+        # leaves the completed text visible, including the last interview turn.
+        kind = "error" if fatal or self.chat.complete else "warning"
         with suppress(WebSocketDisconnect, RuntimeError):
-            await self.ws.send_json({"type": "error", "text": f"Check {stage} access and retry."})
+            await self.ws.send_json({"type": kind, "text": text})
 
 
 @app.websocket("/voice/{mode}")
-async def voice(ws: WebSocket, mode: str):
+async def voice(ws: WebSocket, mode: str, patient: bool = False):
     origin = urlsplit(ws.headers.get("origin", ""))
     if origin.netloc != ws.headers.get("host") or mode not in ("tutor", "coach"):
         await ws.close(code=1008)
@@ -166,6 +181,8 @@ async def voice(ws: WebSocket, mode: str):
             try:
                 await stt.connect(RealTimeParameters(
                     sample_rate=16000, speech_model="universal-3-5-pro",
+                    min_turn_silence=1100 if patient else None,
+                    max_turn_silence=1800 if patient else None,
                     language_codes=["en", "es", "fr"] if mode == "tutor" else ["en"],
                 ))
                 if ws.application_state != WebSocketState.CONNECTED:

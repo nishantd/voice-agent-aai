@@ -39,6 +39,11 @@ Give the exact words the learner would say in the situation. For "How do I ...?"
 a useful phrase, never translate the question itself. Use one language per line. For translations,
 always give the target phrase first, followed by a short English teaching tip and practice prompt.
 When switching languages, translate the last target phrase ONLY into the newly requested language.
+Use this mini phrasebook to avoid common learner traps. Observe meaning and context:
+- At bedtime: bonne nuit. Evening greeting on arrival: bonsoir. For a restaurant bill: l'addition.
+- Spanish food nouns: el cacahuete, los cacahuetes, la nuez, las nueces. Say "alérgico a"
+  or "alérgica a" and match the article to the food, regardless of the speaker's gender.
+- Spanish embarrassed: avergonzado or avergonzada. Embarazada means pregnant.
 Example user: How do I ask for a ticket in Spanish?
 Example output: {"lines":[{"language":"spanish","text":"Un billete, por favor."},{"language":"english","text":"One ticket, please. Try saying it back."}]}
 Example user: And in French?
@@ -79,6 +84,32 @@ point or weak claim, and suggest how to make the answer more compelling. Do not 
 or prescribe business targets. Use exactly three English lines beginning
 'Strength:', 'Gap:', 'Next step:'. Under 50 words total. No more questions."""
 
+    def messages(self, user):
+        # A short language switch means "translate the last phrase". Do not let
+        # examples in the teaching prompt or old conversation topics displace it.
+        if self.practice_target:
+            switch = re.fullmatch(
+                r"(?:and |now |how about |what about |say (?:it|that) |"
+                r"(?:can|could) you (?:say|repeat|translate) (?:it|that) )?"
+                r"(?:in |into )?(spanish|french)(?: please)?",
+                " ".join(words(user["content"])),
+            )
+            if switch:
+                lang = switch[1]
+                return [
+                    {"role": "system", "content": (
+                        f"Translate the entire input phrase into {lang}. Preserve its meaning. "
+                        f"Return only JSON with one line in this exact shape: "
+                        f'{{"lines":[{{"language":"{lang}","text":"<translation>"}}]}}'
+                    )},
+                    {"role": "user", "content": self.practice_target.text},
+                ]
+        return [
+            {"role": "system", "content": self.instruction() + FORMAT},
+            *self.history[-12:],
+            user,
+        ]
+
     async def respond(self, transcript, gateway, model):
         if self.complete:
             raise ValueError("Interview complete")
@@ -90,11 +121,7 @@ or prescribe business targets. Use exactly three English lines beginning
                 text=f"The words match the {self.practice_target.language.title()} phrase. Want to try it in a conversation?",
             )])
             return self.record(user, reply)
-        messages = [
-            {"role": "system", "content": self.instruction() + FORMAT},
-            *self.history[-12:],
-            user,
-        ]
+        messages = self.messages(user)
         for attempt in range(2):
             # The supported fast model rejects response_format. Validate locally.
             result = await gateway.chat.completions.create(

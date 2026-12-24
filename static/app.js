@@ -100,7 +100,7 @@ function stop(s, reason = "Session ended") {
   $("partial").textContent = "";
   $("start").querySelector("span").textContent = "Start session";
   $("mic").hidden = true;
-  $("tutor").disabled = $("coach").disabled = false;
+  $("patient").disabled = $("tutor").disabled = $("coach").disabled = false;
   log(s, reason);
 }
 
@@ -127,11 +127,14 @@ function play(s, data) {
   source.start(at);
   if (!s.next) {
     $("state").textContent = "Speaking";
+    if (s.signalEnd != null) {
+      timings.at(-1).signal_to_playback_ms = Math.round(at * 1000 - s.signalEnd);
+      $("total").textContent = timings.at(-1).signal_to_playback_ms;
+    }
     if (s.wordEnd != null) {
       timings.at(-1).playback_ms = Math.round(at * 1000 - s.wordEnd);
-      $("total").textContent = timings.at(-1).playback_ms;
-      publishTiming();
     }
+    publishTiming();
     log(s, "Playback scheduled");
   }
   s.next = at + buffer.duration;
@@ -143,6 +146,11 @@ function receive(s, data) {
   const msg = JSON.parse(data);
   switch (msg.type) {
     case "error": return stop(s, msg.text);
+    case "warning":
+      stopAudio(s);
+      $("state").textContent = msg.text;
+      log(s, msg.text);
+      break;
     case "ready":
       clearTimeout(s.timer);
       s.input.connect(s.capture).connect(s.ctx.destination);
@@ -168,8 +176,11 @@ function receive(s, data) {
       clearMetrics();
       s.wordEnd = msg.end_ms == null ? null : s.captureStart + msg.end_ms;
       const endpoint = s.wordEnd == null ? null : Math.round(s.ctx.currentTime * 1000 - s.wordEnd);
-      $("endpoint").textContent = endpoint ?? "—";
-      timings.push({turn: timings.length + 1, endpoint_ms: endpoint, interrupted: false});
+      s.signalEnd = s.lastSignal;
+      s.lastSignal = null;
+      const signalDelay = s.signalEnd == null ? null : Math.round(s.ctx.currentTime * 1000 - s.signalEnd);
+      $("endpoint").textContent = signalDelay ?? "—";
+      timings.push({turn: timings.length + 1, patient: $("patient").checked, endpoint_ms: endpoint, signal_to_final_ms: signalDelay, interrupted: false});
       publishTiming();
       $("state").textContent = "Thinking…";
       $("count").textContent = timings.length === 1 ? "1 turn" : timings.length + " turns";
@@ -203,7 +214,7 @@ function receive(s, data) {
 async function start() {
   reset();
   const s = current = {sources: new Set(), next:0, start:performance.now()};
-  $("tutor").disabled = $("coach").disabled = true;
+  $("patient").disabled = $("tutor").disabled = $("coach").disabled = true;
   $("start").querySelector("span").textContent = "End session";
   $("mic").textContent = "Mute";
   $("state").textContent = "Allow microphone access";
@@ -220,12 +231,14 @@ async function start() {
     s.capture.port.onmessage = ({data}) => {
       if (s.ws.readyState !== WebSocket.OPEN || current !== s || s.complete) return;
       if (s.ws.bufferedAmount > 64000) return stop(s, "Audio connection too slow. Please retry.");
-      s.captureStart ??= s.ctx.currentTime * 1000 - 100;
-      s.ws.send(s.muted ? new ArrayBuffer(3200) : data);
+      s.captureStart ??= data.start;
+      if (!s.muted && data.signal != null) s.lastSignal = data.start + data.signal;
+      s.ws.send(s.muted ? new ArrayBuffer(3200) : data.pcm);
     };
     $("state").textContent = "Connecting to AssemblyAI…";
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    s.ws = new WebSocket(protocol + "//" + location.host + "/voice/" + mode);
+    const pace = $("patient").checked ? "?patient=true" : "";
+    s.ws = new WebSocket(protocol + "//" + location.host + "/voice/" + mode + pace);
     s.ws.binaryType = "arraybuffer";
     s.ws.onmessage = ({data}) => receive(s, data);
     s.ws.onclose = () => stop(s, "Disconnected. Start again to reconnect.");

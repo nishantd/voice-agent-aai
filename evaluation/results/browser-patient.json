@@ -1,0 +1,74 @@
+{
+  "anchor": "signal",
+  "playbacks": 3,
+  "p50_ms": 2187,
+  "p95_ms": 2235,
+  "runs": [
+    {
+      "turns": [
+        {
+          "pcm_bytes": 311040,
+          "stream_finished": true,
+          "llm_ms": 360,
+          "tts_ms": 310,
+          "turn": 1,
+          "patient": true,
+          "endpoint_ms": 291,
+          "signal_to_final_ms": 1452,
+          "interrupted": false,
+          "signal_to_playback_ms": 2131,
+          "playback_ms": 970
+        }
+      ],
+      "interruptions": 0,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    },
+    {
+      "turns": [
+        {
+          "pcm_bytes": 418560,
+          "stream_finished": true,
+          "llm_ms": 424,
+          "tts_ms": 256,
+          "turn": 1,
+          "patient": true,
+          "endpoint_ms": 379,
+          "signal_to_final_ms": 1540,
+          "interrupted": false,
+          "signal_to_playback_ms": 2235,
+          "playback_ms": 1074
+        }
+      ],
+      "interruptions": 0,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    },
+    {
+      "turns": [
+        {
+          "pcm_bytes": 291840,
+          "stream_finished": true,
+          "llm_ms": 370,
+          "tts_ms": 202,
+          "turn": 1,
+          "patient": true,
+          "endpoint_ms": 475,
+          "signal_to_final_ms": 1596,
+          "interrupted": false,
+          "signal_to_playback_ms": 2187,
+          "playback_ms": 1066
+        }
+      ],
+      "interruptions": 0,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    }
+  ]
+}

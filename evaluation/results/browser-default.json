@@ -1,0 +1,113 @@
+{
+  "anchor": "signal",
+  "playbacks": 6,
+  "p50_ms": 915,
+  "p95_ms": 1135,
+  "runs": [
+    {
+      "turns": [
+        {
+          "pcm_bytes": 176640,
+          "stream_finished": false,
+          "llm_ms": 368,
+          "tts_ms": 204,
+          "turn": 1,
+          "patient": false,
+          "endpoint_ms": 166,
+          "signal_to_final_ms": 384,
+          "interrupted": true,
+          "signal_to_playback_ms": 967,
+          "playback_ms": 749
+        },
+        {
+          "pcm_bytes": 245760,
+          "stream_finished": true,
+          "llm_ms": 272,
+          "tts_ms": 224,
+          "turn": 2,
+          "patient": false,
+          "endpoint_ms": 158,
+          "signal_to_final_ms": 360,
+          "interrupted": false,
+          "signal_to_playback_ms": 887,
+          "playback_ms": 685
+        }
+      ],
+      "interruptions": 1,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    },
+    {
+      "turns": [
+        {
+          "pcm_bytes": 211200,
+          "stream_finished": false,
+          "llm_ms": 352,
+          "tts_ms": 205,
+          "turn": 1,
+          "patient": false,
+          "endpoint_ms": 262,
+          "signal_to_final_ms": 560,
+          "interrupted": true,
+          "signal_to_playback_ms": 1135,
+          "playback_ms": 837
+        },
+        {
+          "pcm_bytes": 257280,
+          "stream_finished": true,
+          "llm_ms": 268,
+          "tts_ms": 192,
+          "turn": 2,
+          "patient": false,
+          "endpoint_ms": 264,
+          "signal_to_final_ms": 444,
+          "interrupted": false,
+          "signal_to_playback_ms": 915,
+          "playback_ms": 735
+        }
+      ],
+      "interruptions": 1,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    },
+    {
+      "turns": [
+        {
+          "pcm_bytes": 230400,
+          "stream_finished": false,
+          "llm_ms": 329,
+          "tts_ms": 174,
+          "turn": 1,
+          "patient": false,
+          "endpoint_ms": 262,
+          "signal_to_final_ms": 460,
+          "interrupted": true,
+          "signal_to_playback_ms": 979,
+          "playback_ms": 781
+        },
+        {
+          "pcm_bytes": 322560,
+          "stream_finished": true,
+          "llm_ms": 275,
+          "tts_ms": 200,
+          "turn": 2,
+          "patient": false,
+          "endpoint_ms": 160,
+          "signal_to_final_ms": 340,
+          "interrupted": false,
+          "signal_to_playback_ms": 835,
+          "playback_ms": 655
+        }
+      ],
+      "interruptions": 1,
+      "errors": [],
+      "edits": 0,
+      "reference_words": 22,
+      "wer": 0.0
+    }
+  ]
+}

@@ -180,3 +180,77 @@ def test_combined_coach_feedback_is_split_into_three_spoken_lines():
         "Strength: Three pilots.", "Gap: No baseline.", "Next step: Give a comparison."
     ]
     assert chat.complete
+
+
+def test_switch_uses_only_last_phrase_as_data():
+    from conversation import Line
+
+    chat = Conversation("tutor", practice_target=Line(language="french", text="Je suis perdu."))
+    chat.history.append({"role": "user", "content": "Unrelated ticket request"})
+    messages = chat.messages({"role": "user", "content": "Could you say that in Spanish?"})
+    assert messages[-1]["content"] == "Je suis perdu."
+    assert "spanish" in messages[0]["content"]
+    assert "ticket" not in str(messages)
+    explicit = {"role": "user", "content": "How do I order coffee in Spanish?"}
+    assert chat.messages(explicit)[-1] == explicit
+
+
+def test_rate_limit_preserves_interview_and_does_not_leak_provider_message():
+    async def scenario():
+        ws = AsyncMock()
+        llm = gateway(main.aai.LLMGatewayError("private provider details", status_code=429))
+        session = main.Session(ws, "coach", llm, None)
+        await session.answer("My pitch")
+        notice = ws.send_json.await_args.args[0]
+        assert notice["type"] == "warning" and "rate limit" in notice["text"]
+        assert "private" not in notice["text"]
+        assert not session.chat.history and session.chat.answered == 0
+
+    asyncio.run(scenario())
+
+
+def test_audio_failure_leaves_reply_and_context():
+    async def scenario():
+        ws = AsyncMock()
+        llm = gateway(completion("What do your customers pay?"))
+        tts = Mock()
+        tts.stream.side_effect = OSError("private")
+        session = main.Session(ws, "coach", llm, tts)
+        await session.answer("My pitch")
+        events = [call.args[0] for call in ws.send_json.await_args_list]
+        assert [e["type"] for e in events] == ["reply", "warning"]
+        assert "private" not in str(events)
+        assert session.chat.answered == 1
+
+    asyncio.run(scenario())
+
+
+def test_barge_in_cancels_stream_and_drops_remaining_audio():
+    async def scenario():
+        first = asyncio.Event()
+        cancelled = asyncio.Event()
+
+        @asynccontextmanager
+        async def stream(*args):
+            async def chunks():
+                yield bytes(4)
+                first.set()
+                await asyncio.Event().wait()
+                yield bytes(8)
+
+            try:
+                yield chunks()
+            finally:
+                cancelled.set()
+
+        ws = AsyncMock()
+        session = main.Session(ws, "tutor", gateway(completion("Hello")), SimpleNamespace(stream=stream))
+        await session.turn(None, turn("First"))
+        await asyncio.wait_for(first.wait(), 2)
+        await session.turn(None, turn("Next", end=False, number=1))
+        assert cancelled.is_set()
+        ws.send_bytes.assert_awaited_once_with(bytes(4))
+        events = [call.args[0]["type"] for call in ws.send_json.await_args_list]
+        assert events[-2:] == ["speech", "partial"] and "done" not in events
+
+    asyncio.run(scenario())

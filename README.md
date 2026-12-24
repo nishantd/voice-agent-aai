@@ -19,6 +19,8 @@ The default is `qwen3.5-4b-32k-fast`. If you downloaded an earlier version, upda
 
 ## Try it
 
+Select **Allow longer pauses** before starting if you need more time to form a sentence. The longer setting requests a minimum of 1,100 ms and maximum of 1,800 ms of turn silence. The default leaves timing to the recognizer. Compare both with the same spoken prompt.
+
 - Ask “How do I order a coffee in Spanish?” Repeat the Spanish, then ask “And in French?” Listen for a French rendering of the same request.
 - Ask “Can you be the waiter in Madrid?” Try interrupting the reply with a new request.
 - End the session. Select **Pitch coach** and give a short, uninterrupted pitch. Pause after each answer. The coach treats each finalized speech turn as one answer. There is no timer or pitch score.
@@ -26,6 +28,18 @@ The default is `qwen3.5-4b-32k-fast`. If you downloaded an earlier version, upda
 The timing panel is blank until you speak. Expand **Session events** for the order of events. Use **Save timings** before starting another session to export a JSON file of timing and interruption data without audio or transcripts. If the UI says access is missing, check the project key and restart. For transcription failures verify WebSocket access to `streaming.assemblyai.com`. The US Gateway and TTS hosts are `llmgw.us.assemblyai.com` and `tts.us.assemblyai.com`. Browser microphone access requires localhost or HTTPS.
 
 ## How it works
+
+```mermaid
+flowchart LR
+    A[Browser microphone] -->|100 ms PCM| B[FastAPI session]
+    B --> C[AssemblyAI Streaming]
+    C -->|partial words| D[Transcript]
+    C -->|final turn| E[Conversation state]
+    E <-->|prompt and validated reply| F[AssemblyAI LLM Gateway]
+    E -->|one language per line| G[AssemblyAI TTS]
+    G -->|24 kHz PCM via session| H[Browser playback]
+    C -->|new speech| I[Cancel generation and clear playback]
+```
 
 ```text
 Browser microphone → AudioWorklet → FastAPI WebSocket → AssemblyAI streaming STT
@@ -42,4 +56,4 @@ Browser playback ← PCM stream ← AssemblyAI TTS ← validated lines ← LLM G
 
 Run `uv run python -m pytest -q` without credentials for mocked pipeline, interview, interruption, origin and missing-key checks. Then use the live script above to verify access, language quality and latency. A transcript can show word choice but cannot certify pronunciation. An interrupted reply can remain in text history even when only part played. Long pauses can split one founder answer into two turns.
 
-Run [the evaluation harness](evaluation/README.md) to test multilingual follow-ups or replay a recording through Chromium. See [the customer evaluation plan](EVALUATION.md) for measurements, comparison cases and rollout criteria.
+Read [the measured results](RESULTS.md) or use [the eight-minute demo outline](DEMO.md). Run [the evaluation harness](evaluation/README.md) to test multilingual follow-ups or replay a recording through Chromium. See [the customer evaluation plan](EVALUATION.md) for measurements, comparison cases and rollout criteria.

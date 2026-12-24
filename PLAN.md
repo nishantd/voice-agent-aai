@@ -32,8 +32,10 @@ These are planning estimates. Reserve another 30 minutes for recording within th
 - [x] Run offline tests covering turn handling, interruption, coaching, exact repeats and browser protocol.
 - [x] Verify live Gateway responses for a Spanish coffee order, French follow-up, role-play and the founder exercise.
 - [x] Open authenticated transcription and TTS sessions. Send silent frames from Chromium to the real transcription connection in both modes.
+- [x] Run recorded speech through the browser to real transcription, Gateway and TTS. Verify playback scheduling and interruption. See [results](RESULTS.md).
+- [x] Add timing export, compare pause settings, test multilingual requests and prepare [the demo outline](DEMO.md).
 - [ ] Test on a laptop with headphones. Check real microphone input, audible multilingual playback, pauses, interruptions, reconnection and session end.
-- [ ] Run the cases in EVALUATION.md. Save measured timings and unexpected responses. Keep estimates and actual results separate.
+- [ ] Run remaining accent and code-switching cases with consenting language learners. Review phrase quality with bilingual speakers.
 - [ ] Compare providers on identical consented audio when incumbent access is available. Agree on phrase accuracy, cutoff, latency, cost and task completion thresholds with the customer. Roll out gradually with rollback available.
 
 ## Video outline (under eight minutes)

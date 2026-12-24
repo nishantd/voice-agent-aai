@@ -19,7 +19,7 @@ Start with the customer’s baseline. Which language pairs drive usage, where do
 
 In a live Gateway text check, the initial tutor answered the coffee question with “¿Cómo se paga un café?” (how to pay for a coffee). Asking for the words a learner would actually use, with a worked example for a different object, produced “Un café, por favor.” The follow-up returned “Un café, s’il vous plaît.” This is a useful regression case. Keep it out of the held-out benchmark because it influenced prompt design.
 
-Both browser modes opened real streaming sessions using silent test input. A separate check opened an authenticated TTS session. These checks establish connectivity only. Test recognition with real learner recordings and listen to the synthesized replies before reporting speech quality or latency.
+The [results and failure analysis](RESULTS.md) cover text prompts and live browser replays. The [evaluation commands](evaluation/README.md) reproduce both types of checks.
 
 ## Paired benchmark
 
@@ -30,10 +30,12 @@ Both browser modes opened real streaming sessions using silent test input. A sep
 
 ## Timing definitions
 
-The panel estimates turn detection from the last recognized word end to receipt of the final transcript, and time to playback from the same end to the first scheduled sample. Both include transport and depend on word timestamps and capture alignment. They exclude speaker hardware delay. Missing word timestamps leave those estimates blank. LLM response is server time to a complete validated answer including retries. First audio is server time from starting synthesis to receiving the first playable bytes. These measurements need not sum to the playback figure.
+The browser records the last 20 ms microphone window above −35 dBFS RMS before the final transcript arrives. The panel measures from that window to transcript receipt and to the first scheduled output sample on the browser audio clock. Quiet speech can end early under this heuristic. Background noise, echo and delayed transcripts can make the measured interval too short. No signal leaves the fields blank.
+
+The timing export retains a second estimate using the last recognized word end as the anchor. Word alignment can shift with endpoint settings. Neither method includes speaker hardware delay. LLM response is server time to a complete validated answer including retries. First audio is server time from starting synthesis to receiving the first playable bytes. These measurements need not sum to the playback figure.
 
 For a controlled comparison use human-labeled speech endpoints and independently timestamp audible playback. Measure false cutoffs per eligible turn and interruption-to-silence separately.
 
 ## Decision and rollout
 
-Recommend a switch only if agreed learner outcomes improve with acceptable cost and latency and no material regression in key cohorts. If failures come from translation or synthesis, isolate that stage before recommending an STT change. Follow a successful benchmark with approved shadow traffic, then a small randomized rollout with the incumbent available for rollback. Pause expansion on guardrail breaches. No incumbent data or live measurements are assumed here.
+Recommend a switch only if agreed learner outcomes improve with acceptable cost and latency and no material regression in key cohorts. If failures come from translation or synthesis, isolate that stage before recommending an STT change. Follow a successful benchmark with approved shadow traffic, then a small randomized rollout with the incumbent available for rollback. Pause expansion on guardrail breaches. The customer’s baseline remains unknown.

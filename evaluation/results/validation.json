@@ -1,0 +1,104 @@
+{
+  "model": "qwen3.5-4b-32k-fast",
+  "cases": 6,
+  "matched": 6,
+  "completed": 6,
+  "p50_ms": 229,
+  "p95_ms": 270,
+  "rows": [
+    {
+      "prompt": "How do I say I am lost in French?",
+      "language": "french",
+      "match": true,
+      "follow_up": false,
+      "ms": 265,
+      "reply": [
+        {
+          "language": "french",
+          "text": "Je suis perdu."
+        },
+        {
+          "language": "english",
+          "text": "I am lost. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "Could you say that in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "follow_up": true,
+      "ms": 191,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "Estoy perdido."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I ask for a glass of water in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "follow_up": false,
+      "ms": 270,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "Un vaso de agua, por favor."
+        },
+        {
+          "language": "english",
+          "text": "A glass of water, please. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "And in French?",
+      "language": "french",
+      "match": true,
+      "follow_up": true,
+      "ms": 228,
+      "reply": [
+        {
+          "language": "french",
+          "text": "Un verre d'eau, s'il vous plaît."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I say see you tomorrow in French?",
+      "language": "french",
+      "match": true,
+      "follow_up": false,
+      "ms": 229,
+      "reply": [
+        {
+          "language": "french",
+          "text": "À demain."
+        },
+        {
+          "language": "english",
+          "text": "See you tomorrow. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I say my name is Alex in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "follow_up": false,
+      "ms": 233,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "Mi nombre es Alex."
+        },
+        {
+          "language": "english",
+          "text": "My name is Alex. Try saying it back."
+        }
+      ]
+    }
+  ]
+}

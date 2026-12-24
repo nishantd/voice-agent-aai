@@ -43,3 +43,32 @@ def test_errors_count_as_misses_but_do_not_bias_latency():
     assert report["matched"] == report["completed"] == 1
     assert "private response" not in str(report)
     assert report["p50_ms"] == report["rows"][1]["ms"]
+
+
+@pytest.mark.parametrize("set_name, indices", [("CASES", {1, 3, 5}), ("HOLDOUT", {1, 3})])
+def test_follow_ups_share_history_and_independent_cases_reset(monkeypatch, set_name, indices):
+    from evaluation import tutor
+    seen = []
+
+    async def fake_respond(self, transcript, gateway, model):
+        seen.append(self)
+        return [Line(language="english", text="Sample")]
+
+    monkeypatch.setattr(tutor.Conversation, "respond", fake_respond)
+    cases = getattr(tutor, set_name)
+    asyncio.run(run(cases, None))
+    assert {i for i in range(1, len(seen)) if seen[i] is seen[i-1]} == indices
+
+
+def test_published_timing_summaries_come_from_measured_playback_starts():
+    import json
+    from pathlib import Path
+
+    results = Path(__file__).resolve().parents[1] / "evaluation" / "results"
+    for path in results.glob("browser-*.json"):
+        report = json.loads(path.read_text())
+        key = "signal_to_playback_ms" if report.get("anchor") == "signal" else "playback_ms"
+        times = [t[key] for r in report["runs"] for t in r["turns"] if t.get(key) is not None]
+        assert report["playbacks"] == len(times) > 0
+        assert report["p50_ms"] == percentile(times, .5)
+        assert report["p95_ms"] == percentile(times, .95)

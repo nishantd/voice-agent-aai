@@ -47,7 +47,7 @@ def word_errors(reference, observed):
     return {"edits": prev[-1], "reference_words": len(a), "wer": round(prev[-1] / len(a), 4)}
 
 
-def replay(browser, audio, duration, reference):
+def replay(browser, audio, duration, reference, patient):
     page = browser.new_page()
     page.set_default_timeout(18000)
     turns, transcripts, errors = [], [], []
@@ -75,13 +75,15 @@ def replay(browser, audio, duration, reference):
     try:
         page.goto("http://127.0.0.1:9000")
         page.evaluate(MIC, audio)
+        if patient:
+            page.check("#patient")
         page.click("#start")
         page.wait_for_function("document.querySelector('#state').textContent === 'Listening'")
         page.evaluate("playClip()")
         page.wait_for_timeout(1000 * duration + 1800)
         page.wait_for_function("""document.querySelector('#state').textContent === 'Listening'
             && document.querySelector('#count').textContent !== '0 turns'
-            && document.querySelector('#total').textContent !== '—'""", timeout=35000)
+            && window.turnMeasurements.at(-1)?.tts_ms != null""", timeout=35000)
         timings = page.evaluate("window.turnMeasurements")
         for index, row in enumerate(turns):
             if index < len(timings):
@@ -108,6 +110,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wav", type=Path)
     parser.add_argument("--reference", type=Path, help="Local reference transcript for word error rate")
+    parser.add_argument("--patient", action="store_true", help="Allow longer pauses")
     parser.add_argument("--repeat", type=int, choices=range(1, 6), default=1)
     parser.add_argument("--live", action="store_true", required=True,
                         help="Send approved audio to AssemblyAI via the local app. Charges may apply.")
@@ -123,12 +126,13 @@ def main():
         browser = p.chromium.launch(executable_path=shutil.which("chromium"), args=["--mute-audio"])
         for _ in range(args.repeat):
             try:
-                runs.append(replay(browser, audio, duration, reference))
+                runs.append(replay(browser, audio, duration, reference, args.patient))
             except PlaywrightTimeout:
                 runs.append({"errors": ["timeout waiting for session or playback"], "turns": []})
         browser.close()
-    times = [t["playback_ms"] for r in runs for t in r["turns"] if t.get("playback_ms") is not None]
-    print(json.dumps({"playbacks": len(times), "p50_ms": percentile(times, .5),
+    times = [t["signal_to_playback_ms"] for r in runs for t in r["turns"]
+             if t.get("signal_to_playback_ms") is not None]
+    print(json.dumps({"anchor": "signal", "playbacks": len(times), "p50_ms": percentile(times, .5),
                       "p95_ms": percentile(times, .95), "runs": runs}, indent=2))
     if any(r["errors"] for r in runs):
         raise SystemExit(1)

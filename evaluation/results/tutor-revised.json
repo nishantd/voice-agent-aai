@@ -1,0 +1,190 @@
+{
+  "model": "qwen3.5-4b-32k-fast",
+  "cases": 12,
+  "matched": 12,
+  "completed": 12,
+  "p50_ms": 236,
+  "p95_ms": 341,
+  "rows": [
+    {
+      "prompt": "How do I order a coffee in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "ms": 309,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "Un café, por favor."
+        },
+        {
+          "language": "english",
+          "text": "One coffee, please. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "And in French?",
+      "language": "french",
+      "match": true,
+      "ms": 189,
+      "reply": [
+        {
+          "language": "french",
+          "text": "Un café, s'il vous plaît."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I say thank you in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "ms": 241,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "Gracias."
+        },
+        {
+          "language": "english",
+          "text": "Thank you. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "How about in French?",
+      "language": "french",
+      "match": true,
+      "ms": 178,
+      "reply": [
+        {
+          "language": "french",
+          "text": "Merci."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I say good night in French?",
+      "language": "french",
+      "match": true,
+      "ms": 236,
+      "reply": [
+        {
+          "language": "french",
+          "text": "Bonne nuit."
+        },
+        {
+          "language": "english",
+          "text": "Good night. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "Now in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "ms": 207,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "Buenas noches."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I ask for the bill in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "ms": 226,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "La cuenta, por favor."
+        },
+        {
+          "language": "english",
+          "text": "The bill, please. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I ask for the bill in French?",
+      "language": "french",
+      "match": true,
+      "ms": 247,
+      "reply": [
+        {
+          "language": "french",
+          "text": "L'addition, s'il vous plaît."
+        },
+        {
+          "language": "english",
+          "text": "The bill, please. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I say I am allergic to peanuts in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "ms": 341,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "Soy alérgico a los cacahuetes."
+        },
+        {
+          "language": "english",
+          "text": "I am allergic to peanuts. Note: Use 'cacahuetes' for peanuts, not 'cacahuete' (singular)."
+        }
+      ]
+    },
+    {
+      "prompt": "What's the French for a table for two?",
+      "language": "french",
+      "match": true,
+      "ms": 267,
+      "reply": [
+        {
+          "language": "french",
+          "text": "Une table pour deux, s'il vous plaît."
+        },
+        {
+          "language": "english",
+          "text": "A table for two, please. Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I ask where the train station is in Spanish?",
+      "language": "spanish",
+      "match": true,
+      "ms": 243,
+      "reply": [
+        {
+          "language": "spanish",
+          "text": "¿Dónde está la estación de tren?"
+        },
+        {
+          "language": "english",
+          "text": "Where is the train station? Try saying it back."
+        }
+      ]
+    },
+    {
+      "prompt": "How do I ask where the train station is in French?",
+      "language": "french",
+      "match": true,
+      "ms": 232,
+      "reply": [
+        {
+          "language": "french",
+          "text": "Où est la gare ?"
+        },
+        {
+          "language": "english",
+          "text": "Where is the station? Try saying it back."
+        }
+      ]
+    }
+  ]
+}
