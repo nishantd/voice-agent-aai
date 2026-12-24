@@ -68,3 +68,7 @@ summary { cursor: pointer }
 #export:disabled { visibility: hidden }
 #pace { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 14px }
 #patient { accent-color: #e2fb89; width: 16px; height: 16px }
+#panel p { font-size: 13px; margin: 8px 0 14px; color: #586963 }
+#panel button { display: block; width: 100%; text-align: left; border: 1px solid #dce6d1; margin-bottom: 9px; border-radius: 14px; padding: 14px; font-weight: 400 }
+#panel button[aria-pressed=true] { background: #edf6dc; border-color: #80a843 }
+#panel span { display:block; font-size: 13px; margin-top: 4px; color: #506051 }

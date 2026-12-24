@@ -1,6 +1,19 @@
 const $ = id => document.getElementById(id);
 let mode = "tutor", current;
 const timings = [];
+let persona = "pg";
+for (const button of document.querySelectorAll("#panel button")) {
+  button.onclick = () => {
+    persona = button.dataset.id;
+    for (const item of document.querySelectorAll("#panel button")) {
+      item.setAttribute("aria-pressed", item === button);
+    }
+  };
+}
+function showPanel() {
+  $("panel").hidden = mode !== "coach" || !!current;
+  $("empty").hidden = mode === "coach" || timings.length > 0;
+}
 
 function publishTiming() {
   $("export").disabled = !timings.length;
@@ -51,6 +64,7 @@ function setMode(value) {
   $("sample").textContent = coach ? "“We help small cafés predict how much to bake each day.”" : "“How do I order a coffee in Spanish?”";
   $("hint").textContent = coach ? "Explain who has the problem and how you solve it. Pause to let the coach respond." : "Follow up with “And in French?” or ask to role-play at a café.";
   reset();
+  showPanel();
 }
 
 function appendTurn(user, lines) {
@@ -59,6 +73,9 @@ function appendTurn(user, lines) {
   const card = document.createElement("article");
   const name = document.createElement("b");
   name.textContent = user ? "You" : (mode === "coach" ? "Pitch coach" : "Lingo");
+  if (!user && mode === "coach" && persona !== "classic") {
+    name.textContent = document.querySelector("#panel [aria-pressed=true] strong").textContent + " · Parody";
+  }
   if (user) card.className = "user";
   card.append(name);
   for (const line of lines) {
@@ -90,6 +107,7 @@ function stopAudio(s) {
 function stop(s, reason = "Session ended") {
   if (current !== s) return;
   current = null;
+  if (!timings.length) showPanel();
   clearTimeout(s.timer);
   stopAudio(s);
   s.ws?.close();
@@ -97,6 +115,10 @@ function stop(s, reason = "Session ended") {
   s.ctx?.close();
   $("wave").classList.remove("active");
   $("state").textContent = reason;
+  if (mode === "coach") {
+    $("panel").hidden = false;
+    $("scroll").scrollTop = $("scroll").scrollHeight;
+  }
   $("partial").textContent = "";
   $("start").querySelector("span").textContent = "Start session";
   $("mic").hidden = true;
@@ -214,6 +236,7 @@ function receive(s, data) {
 async function start() {
   reset();
   const s = current = {sources: new Set(), next:0, start:performance.now()};
+  showPanel();
   $("patient").disabled = $("tutor").disabled = $("coach").disabled = true;
   $("start").querySelector("span").textContent = "End session";
   $("mic").textContent = "Mute";
@@ -238,7 +261,9 @@ async function start() {
     $("state").textContent = "Connecting to AssemblyAI…";
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
     const pace = $("patient").checked ? "?patient=true" : "";
-    s.ws = new WebSocket(protocol + "//" + location.host + "/voice/" + mode + pace);
+    const query = new URLSearchParams(pace);
+    if (mode === "coach") query.set("persona", persona);
+    s.ws = new WebSocket(protocol + "//" + location.host + "/voice/" + mode + (query.size ? "?" + query : ""));
     s.ws.binaryType = "arraybuffer";
     s.ws.onmessage = ({data}) => receive(s, data);
     s.ws.onclose = () => stop(s, "Disconnected. Start again to reconnect.");

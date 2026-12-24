@@ -1,0 +1,13 @@
+# Founder pitch panel
+
+Branch `experiment/yc-panel` is a standalone extra-credit demo based on the tutor-reliability milestone. Follow README.md, choose **Pitch coach**, then pick an interviewer before starting.
+
+These are original comic characters inspired by public startup-advice archetypes. All use the normal synthetic voice. The examples and jokes are fictional. No voice cloning, sponsorship or real quotes.
+
+| Parody | What the interview tests |
+| --- | --- |
+| Paul Graham, the essayist | Can you name one desperate user and describe their old workflow? |
+| Michael Seibel, the operator | Can you show payment and repeat demand? |
+| Dalton Caldwell, the skeptic | Can you beat an existing workaround and prove willingness to switch? |
+
+Pitch a bakery forecasting tool, answer each of two live questions, and look for three short feedback lines. Each persona has two scripted opening jokes and a distinct question focus. The Gateway writes the actual questions and feedback from the conversation. Classic coach skips the comedy. Try the same pitch with two interviewers to hear how they probe different assumptions.

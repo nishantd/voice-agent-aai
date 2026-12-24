@@ -20,7 +20,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from starlette.websockets import WebSocketState
 
-from conversation import Conversation
+from conversation import Conversation, PANEL
 
 ROOT = Path(__file__).parent
 load_dotenv(ROOT / ".env")
@@ -138,7 +138,10 @@ class Session:
 
 
 @app.websocket("/voice/{mode}")
-async def voice(ws: WebSocket, mode: str, patient: bool = False):
+async def voice(ws: WebSocket, mode: str, patient: bool = False, persona: str = "classic"):
+    if persona != "classic" and (mode != "coach" or persona not in PANEL):
+        await ws.close(code=1008)
+        return
     origin = urlsplit(ws.headers.get("origin", ""))
     if origin.netloc != ws.headers.get("host") or mode not in ("tutor", "coach"):
         await ws.close(code=1008)
@@ -173,6 +176,7 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False):
             AsyncRealTimeTranscriber(options) as stt,
         ):
             session = Session(ws, mode, gateway, tts)
+            session.chat.persona = persona
             stt.on(RealTimeEvents.Begin, ready)
             stt.on(RealTimeEvents.SpeechStarted, session.speech_started)
             stt.on(RealTimeEvents.Turn, process)
