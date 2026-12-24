@@ -34,6 +34,12 @@ The brief leaves these answers open. The ranking below weighs the effect on lear
 
 An airport announcement is speech. Raising the speech threshold can also lose quiet learner speech. AssemblyAI documents Voice Focus as a paid option with near-field and far-field modes. We have no paired airport recordings or verified benefit on this account. Keep it as a discovery topic. Test consented background speech, foreground speech and headset changes separately before making a claim.
 
+## What AssemblyAI's writing supports
+
+- [Turn detection and endpointing](https://www.assemblyai.com/blog/turn-detection-endpointing-voice-agent) explains how an incomplete thought can stay open across a short pause. [Streaming latency vs. turn detection](https://www.assemblyai.com/blog/streaming-stt-latency-vs-turn-detection) explains why the first partial, final transcript and first audible reply need separate clocks. This makes premature cutoffs a stronger opening demo than a speed claim.
+- [Universal-3.5 Pro Realtime](https://www.assemblyai.com/blog/universal-3-5-pro-realtime) describes mid-sentence code-switching on the model used here. [Language steering](https://www.assemblyai.com/blog/fix-language-steering-streaming-transcription) describes how a borrowed word can steer a transcript into the wrong language. That motivates testing both the target word and the English around it.
+- [Keyterms prompting](https://www.assemblyai.com/blog/streaming-keyterms-prompting) shows why supplying names is worth testing. Its benchmark covers a different model. None of the published gains are assumed for this app or the customer's audio.
+
 ## Evidence and decision
 
 - [AssemblyAI streaming reference](https://github.com/AssemblyAI/assemblyai-skill/blob/main/skills/assemblyai/references/streaming.md) covers Universal-3.5 Pro timing presets, partials, language steering, keyterms and Voice Focus.
