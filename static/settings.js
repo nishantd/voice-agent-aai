@@ -46,10 +46,22 @@ function configuration() {
 
 function bindSettings() {
   for (const button of document.querySelectorAll("[data-preset]")) {
-    button.onclick = () => setPace(presets[button.dataset.preset]);
+    button.onclick = () => {
+      setPace(presets[button.dataset.preset]);
+      updateLiveSettings();
+    };
   }
   $("terms").oninput = () => $("terms").setCustomValidity("");
-  $("patient").onchange = () => setPace(presets[$("patient").checked ? "Longer pauses" : "Balanced"].slice(0,2));
+  $("terms").onkeydown = event => {
+    if (event.key === "Enter" && !event.isComposing) $("terms").blur();
+  };
+  $("controls").onchange = event => {
+    if ([...ranges, "languages", "terms"].includes(event.target.id)) updateLiveSettings();
+  };
+  $("patient").onchange = () => {
+    setPace(presets[$("patient").checked ? "Longer pauses" : "Balanced"].slice(0,2));
+    updateLiveSettings();
+  };
   for (const id of ranges) {
     $(id).oninput = () => {
       if ($("minimum").valueAsNumber > $("maximum").valueAsNumber) {
@@ -74,4 +86,52 @@ function showInput() {
   $("clearClip").hidden = !file;
   $("inputMode").textContent = file ? "File · " + file.name : "Microphone";
   $("start").querySelector("span").textContent = file ? "Run live replay" : "Start session";
+}
+
+// Keep one update in flight. If the tester changes another control meanwhile,
+// submit the newest complete selection once the server answers.
+function updateLiveSettings() {
+  const s = current;
+  if (!s?.ready || s.ws.readyState !== WebSocket.OPEN) return;
+  const next = configuration();
+  if (!next) {
+    $("liveStatus").textContent = "Fix vocabulary to send changes";
+    return;
+  }
+  if (s.pending) {
+    s.changedAgain = true;
+    return;
+  }
+  const changes = {};
+  for (const key of [...ranges, "languages", "terms"]) {
+    if (JSON.stringify(next[key]) !== JSON.stringify(s.settings[key])) changes[key] = next[key];
+  }
+  if (!Object.keys(changes).length) {
+    $("liveStatus").textContent = "Live · Set " + (s.version || 1);
+    return;
+  }
+  s.pending = next;
+  $("liveStatus").textContent = "Sending changes…";
+  s.ws.send(JSON.stringify({type: "settings", changes}));
+}
+
+function finishUpdate(s, msg) {
+  if (!s.pending) return;
+  const again = s.changedAgain;
+  s.changedAgain = false;
+  if (msg.type === "settings_error") {
+    setPace(ranges.map(id => s.settings[id]));
+    $("languages").value = s.settings.languages;
+    $("terms").value = s.settings.terms.join(", ");
+    $("terms").setCustomValidity("");
+    $("liveStatus").textContent = msg.text;
+    log(s, msg.text);
+  } else {
+    s.settings = s.pending;
+    s.version = msg.version;
+    $("liveStatus").textContent = "Live · Set " + msg.version + " queued";
+    log(s, "Settings queued · Set " + msg.version);
+  }
+  s.pending = null;
+  if (again && msg.type === "settings") updateLiveSettings();
 }

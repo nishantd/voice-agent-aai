@@ -2,7 +2,7 @@
 
 Ask for a phrase in Spanish or French, listen, and repeat it back. Switch to **Pitch coach** for a short investor interview. It takes a pitch, asks two questions one at a time, then gives a strength, a gap and one next step based on the answers.
 
-**Session review experiment** · [Compare branches and follow the demo](BRANCHES.md) · [Why a customer might switch](CUSTOMER_PROBLEMS.md)
+**Live settings experiment** · [Compare branches and follow the demo](BRANCHES.md) · [Why a customer might switch](CUSTOMER_PROBLEMS.md)
 
 ## Session review and privacy
 
@@ -19,7 +19,7 @@ Use Python 3.11+ and [uv](https://docs.astral.sh/uv/getting-started/installation
 1. Run `uv sync --locked`. Copy `.env.example` to `.env` if you don't already have one.
 2. Put a project key from the [AssemblyAI dashboard](https://www.assemblyai.com/dashboard) in `.env` as `ASSEMBLYAI_API_KEY`. You can also export it. Never put the key in browser code or commit the file. The project needs Streaming STT, LLM Gateway and TTS access and credit. Live sessions can incur charges.
 3. Run `uv run python check_access.py` to verify the model listing. Use `uv run python check_access.py --live` to also request a tutor response and briefly open transcription and speech synthesis sessions. The live check may incur charges. It does not record speech or play audio.
-4. Run `uv run python main.py`. Open [localhost:9000](http://localhost:9000) in Chrome, click **Start session**, allow the microphone and wait for **Listening**. Headphones reduce echo. Restart after changing settings.
+4. Run `uv run python main.py`. Open [localhost:9000](http://localhost:9000) in Chrome, click **Start session**, allow the microphone and wait for **Listening**. Headphones reduce echo. Restart after changing environment variables.
 
 The app binds to loopback for a single user. No public server, database, GPU, separate OpenAI key or telephony account is required. The microphone and speakers are on the browser device. Internet access is required for the AI services, even when running locally. Cloud secrets do not transfer to your laptop.
 
@@ -29,15 +29,19 @@ The default is `qwen3.5-4b-32k-fast`. If you downloaded an earlier version, upda
 
 ## Live playground
 
-Open **Advanced settings** before starting. The three presets set both silence limits, interruption delay and speech threshold. The longer-pauses checkbox changes only silence limits. Try “Actually, French” during a reply at 500 ms and 0 ms interruption delay. This changes when the recognizer emits an early partial. Speech events can also stop playback, so the slider is not an exact stopwatch. Language hints and keyterms apply to recognition.
+Open **Advanced settings** before starting or while connected. The three presets set both silence limits, interruption delay and speech threshold. The longer-pauses checkbox changes only silence limits. Try “Actually, French” during a reply at 500 ms and 0 ms interruption delay. This changes when the recognizer emits an early partial. Speech events can also stop playback, so the slider is not an exact stopwatch. Language hints and keyterms apply to recognition.
 
-Recognition settings are locked during a session. To compare presets, end the session, choose a different preset, then repeat the same request into the microphone. Open **Sessions** and select **Compare with** to inspect both runs. For a controlled comparison with identical input audio, use the [evaluation harness](evaluation/README.md).
+Once the app is listening, release a slider, pick a preset, toggle **Allow longer pauses** or choose a language hint. For vocabulary, press Enter or leave the field to send your edits. Clear the field to remove the terms. The exercise, audio input and recording choice stay fixed until you end the session.
+
+The app uses the AssemblyAI SDK's `set_params` on the open stream. **Queued** means the SDK accepted the update for transmission. AssemblyAI sends no separate acknowledgement. Language steering starts on the next turn. For cleaner comparisons, change one setting between utterances and repeat the same request.
+
+Open **Sessions** after the exercise. Set 1 is the initial configuration. **Settings history** records later selections with elapsed time and old and new values. Each turn identifies the settings at speech detection and final transcript. A change during a turn can affect only part of the audio. The timestamps reflect server events and cannot pin down which audio frame first used the new value. Session-wide medians include all turns. For a controlled comparison with identical input audio, use the [evaluation harness](evaluation/README.md).
 
 Read [customer hypotheses and blog sources](CUSTOMER_PROBLEMS.md) for the recommended demo order. [Paired scenario tests](evaluation/README.md) isolate transcription from the rest of the agent.
 
 ## Try it
 
-Select **Allow longer pauses** before starting if you need more time to form a sentence. The longer setting requests a minimum of 1,100 ms and maximum of 1,800 ms of turn silence. Balanced explicitly requests 128 ms and 1,280 ms. Compare both with the same spoken prompt.
+Select **Allow longer pauses** if you need more time to form a sentence. The longer setting requests a minimum of 1,100 ms and maximum of 1,800 ms of turn silence. Balanced explicitly requests 128 ms and 1,280 ms. Compare both with the same spoken prompt.
 
 - Ask “How do I order a coffee in Spanish?” Repeat the Spanish, then ask “And in French?” Listen for a French rendering of the same request.
 - The right panel shows what to say next. It displays the phrase to repeat and advances to a fresh question after a word match. **Another prompt** cycles through ten suggestions without sending text to the recognizer. Try interrupting a reply with a new phrase request and check whether playback stops.

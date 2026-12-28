@@ -148,6 +148,7 @@ function stop(s, reason = "Session ended") {
   if (current !== s) return;
   current = null;
   clearTimeout(s.timer);
+  $("liveStatus").hidden = $("liveHint").hidden = true;
   stopAudio(s);
   s.ws?.close();
   s.stream?.getTracks().forEach(track => track.stop());
@@ -214,8 +215,20 @@ function receive(s, data) {
       $("state").textContent = msg.text;
       log(s, msg.text);
       break;
+    case "settings":
+    case "settings_error":
+      finishUpdate(s, msg);
+      break;
+    case "stream_warning":
+      $("liveStatus").textContent = msg.text;
+      log(s, msg.text);
+      break;
     case "ready":
       clearTimeout(s.timer);
+      s.ready = true;
+      $("controls").disabled = $("patient").disabled = false;
+      $("liveStatus").hidden = $("liveHint").hidden = false;
+      $("liveStatus").textContent = "Live · Set 1";
       s.input.connect(s.capture).connect(s.ctx.destination);
       $("state").textContent = mode === "coach" ? "Listening for your pitch" : "Listening";
       if (s.file) {
@@ -255,7 +268,7 @@ function receive(s, data) {
       s.lastSignal = null;
       const signalDelay = s.signalEnd == null ? null : Math.round(s.ctx.currentTime * 1000 - s.signalEnd);
       $("endpoint").textContent = signalDelay ?? "—";
-      timings.push({turn: timings.length + 1, patient: $("patient").checked, endpoint_ms: endpoint, signal_to_final_ms: signalDelay, interrupted: false});
+      timings.push({turn: timings.length + 1, patient: s.settings.minimum === 1100 && s.settings.maximum === 1800, endpoint_ms: endpoint, signal_to_final_ms: signalDelay, interrupted: false});
       publishTiming();
       $("state").textContent = "Thinking…";
       $("count").textContent = timings.length === 1 ? "1 turn" : timings.length + " turns";
@@ -296,6 +309,7 @@ async function start() {
   const s = current = {sources: new Set(), next:0, start:performance.now()};
   lockControls(true);
   $("mic").textContent = "Mute";
+  s.settings = settings;
   s.record = settings.record;
   s.file = selectedClip();
   showInput();

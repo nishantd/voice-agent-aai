@@ -78,3 +78,24 @@ def test_archive_boundaries(tmp_path):
     assert client.get(f"{url}/{entry.id}/audio").status_code == 404
     (entry.folder / "session.json").write_text("invalid")
     assert client.get(url).json() == []
+
+
+def test_turns_link_to_timestamped_settings_without_overwriting_initial_values():
+    with Journal("tutor", Settings(), "model") as entry:
+        entry.event({"type": "speech"})
+        new = entry.settings.updated({"minimum": 1100, "maximum": 1800})
+        entry.change_settings(new)
+        entry.change_settings(new)
+        entry.event({"type": "user", "text": "one"})
+        entry.event({"type": "speech"})
+        entry.event({"type": "user", "text": "two"})
+        entry.change_settings(new.updated({"terms": ["private"]}))
+    assert client.get(url).json()[0]["change_count"] == 2
+    assert "private" not in client.get(url).text
+    data = client.get(f"{url}/{entry.id}").json()
+    assert data["settings"]["minimum"] == 128
+    a, b = data["changes"]
+    assert a["settings"]["minimum"] == 1100 and a["settings"]["terms"] == []
+    assert b["settings"]["terms"] == ["private"]
+    assert 0 <= a["at_ms"] <= data["turns"][0]["at_ms"] <= b["at_ms"] <= data["duration_ms"]
+    assert [(t["start_version"], t["end_version"]) for t in data["turns"]] == [(1, 2), (2, 2)]

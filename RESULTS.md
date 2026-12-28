@@ -53,3 +53,14 @@ We used the browser's file picker to send the same 22-word clip through the live
 | Balanced | 2 | 1 | 847 ms |
 
 The customer can see this comparison in **Sessions** after running their own pair. The test verified playback readiness, non-silent audio in both channels, word preservation, the interruption flag and the side-by-side comparison. The browser was muted. Audible quality and real microphone performance remain unverified.
+
+## Mid-session settings smoke test
+
+In one muted Chromium session, we used the browser microphone harness to stream the same public 11-second clip twice. We queued eight changes without reopening transcription. These included presets, a threshold adjustment, setting and clearing vocabulary and language hints, and the longer-pauses shortcut. Review showed all eight changes with the correct turn labels. The recording input remained the same and steering was off for both attempts.
+
+| Settings at speech detection | Recognized turns | Playback interruptions | Signal to final transcript after last segment |
+| --- | ---: | ---: | ---: |
+| Set 8, 1,100–1,800 ms silence | 1 | 0 | 1,460 ms |
+| Set 9, 128–1,280 ms silence | 2 | 1 | 344 ms |
+
+This pair checks the live update path and illustrates the trade-off. It does not establish a general performance improvement. The timing here ends at the final transcript, earlier than the playback measurements above. The SDK queues updates without a separate acknowledgement from the recognizer.

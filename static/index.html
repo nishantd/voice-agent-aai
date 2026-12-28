@@ -21,13 +21,14 @@
 </header>
 <main id="studio">
   <details id="advanced">
-    <summary><strong>Advanced settings</strong><span id="profile"></span><span id="inputMode">Microphone</span></summary>
+    <summary><strong>Advanced settings</strong><span id="profile"></span><span id="inputMode">Microphone</span><span id="liveStatus" role="status" hidden></span></summary>
     <fieldset id="controls">
       <div class="presets">
         <button data-preset="Balanced">Balanced</button>
         <button data-preset="Longer pauses">Longer pauses</button>
         <button data-preset="Fast response">Fast response</button>
       </div>
+      <p id="liveHint" hidden>Release a slider or select a preset to update this session. Press Enter or leave the vocabulary field to send terms. Language hints take effect on the next turn.</p>
       <div class="knobs">
         <div>
           <label for="minimum">Minimum silence <output id="minimumValue" for="minimum"></output></label>
@@ -135,6 +136,11 @@
       <div id="stats"></div>
       <p id="configuration" class="caption"></p>
       <details id="savedTerms"><summary>Lesson vocabulary</summary><p></p></details>
+      <div id="changeHistory" hidden>
+        <h3>Settings history</h3>
+        <p class="caption">Times show when the app queued changes. Turn labels reflect the settings at speech detection and final transcript.</p>
+        <ol id="changes"></ol>
+      </div>
       <div id="listen">
         <audio id="player" controls preload="metadata"></audio>
         <p class="caption">Learner on the left · Agent on the right</p>

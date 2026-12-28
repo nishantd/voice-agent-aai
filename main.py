@@ -1,6 +1,7 @@
 """Local, single-user AssemblyAI reference agent."""
 
 import asyncio
+import json
 import os
 from contextlib import suppress
 from pathlib import Path
@@ -157,6 +158,31 @@ class Session:
             await self.emit({"type": kind, "text": text})
 
 
+async def handle_control(ws, stt, journal, mode, raw):
+    message = json.loads(raw)
+    if not isinstance(message, dict):
+        raise ValueError("Expected a control message")
+    if message.get("type") != "settings":
+        journal.timing(raw)
+        return
+    try:
+        updated = journal.settings.updated(message.get("changes"))
+        params = updated.changes_from(journal.settings, mode)
+    except ValueError:
+        await ws.send_json({"type": "settings_error", "text": "Invalid settings. Previous values restored."})
+        return
+    if params is not None:
+        try:
+            # Uses the same ordered SDK write queue as audio frames. There is
+            # no provider acknowledgement for UpdateConfiguration.
+            await stt.set_params(params)
+        except Exception:
+            await ws.send_json({"type": "settings_error", "text": "Could not queue settings. Please retry."})
+            return
+    journal.change_settings(updated)
+    await ws.send_json({"type": "settings", "version": journal.version})
+
+
 @app.websocket("/voice/{mode}")
 async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool = False):
     origin = urlsplit(ws.headers.get("origin", ""))
@@ -191,6 +217,13 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool
             if not closing:
                 await session.turn(_, event)
 
+        async def warning(*_):
+            if not closing:
+                await session.emit({
+                    "type": "stream_warning",
+                    "text": "AssemblyAI reported a streaming warning. Check the results before comparing settings.",
+                })
+
         async def failed(_, error):
             if closing:
                 return
@@ -207,6 +240,7 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool
             stt.on(RealTimeEvents.Begin, ready)
             stt.on(RealTimeEvents.SpeechStarted, session.speech_started)
             stt.on(RealTimeEvents.Turn, process)
+            stt.on(RealTimeEvents.Warning, warning)
             stt.on(RealTimeEvents.Error, failed)
             stt.on(RealTimeEvents.Termination, failed)
             try:
@@ -220,7 +254,7 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool
                             break
                         try:
                             if packet.get("text") is not None:
-                                journal.timing(packet["text"])
+                                await handle_control(ws, stt, journal, mode, packet["text"])
                                 continue
                             data = journal.frame(packet["bytes"])
                         except (ValueError, KeyError):

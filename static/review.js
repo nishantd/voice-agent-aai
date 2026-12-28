@@ -48,7 +48,8 @@ async function loadArchive() {
       const audio = row.playable ? " · Audio" : row.status === "open" ? " · Saving…" : "";
       button.append(element("b", exercise(row.mode) + audio), element("span", stamp(row)),
         element("span", row.count + (row.count === 1 ? " turn" : " turns") + " · " +
-          row.minimum + "–" + row.maximum + " ms · " + row.source));
+          (row.change_count ? row.change_count + (row.change_count === 1 ? " change" : " changes") : row.minimum + "–" + row.maximum + " ms") +
+          " · " + row.source));
       button.dataset.id = row.id;
       button.onclick = () => inspectSession(row.id, button);
       $("listing").append(button);
@@ -66,9 +67,10 @@ function summarize(data) {
   const median = !waits.length ? null : Math.round((waits[middle] + waits[(waits.length-1) >> 1]) / 2);
   const cfg = data.settings;
   return {
-    "Silence": cfg.minimum + "–" + cfg.maximum + " ms",
-    "Delay": ms(cfg.delay),
-    "Threshold": cfg.threshold.toFixed(2),
+    "Initial silence": cfg.minimum + "–" + cfg.maximum + " ms",
+    "Initial delay": ms(cfg.delay),
+    "Initial threshold": cfg.threshold.toFixed(2),
+    "Settings changes": data.changes?.length || 0,
     "Turns": turns.length,
     "Interruptions": turns.filter(x => x.timing.interrupted).length,
     "Median to playback": ms(median),
@@ -111,6 +113,38 @@ function comparison(data, request) {
   };
 }
 
+function renderChanges(data) {
+  const changes = data.changes || [];
+  $("changeHistory").hidden = !changes.length;
+  $("changes").replaceChildren();
+  if (!changes.length) return;
+  const labels = {
+    minimum: "Minimum silence", maximum: "Maximum silence", delay: "Interruption delay",
+    threshold: "Speech threshold", languages: "Language hints", terms: "Vocabulary",
+  };
+  function display(key, value) {
+    if (key === "terms") return value.length + (value.length === 1 ? " term" : " terms");
+    if (key === "languages") return value;
+    return key === "threshold" ? value.toFixed(2) : ms(value);
+  }
+  let previous = data.settings;
+  for (const [index, {at_ms, settings}] of changes.entries()) {
+    const item = element("li", "");
+    item.append(element("b", "Set " + (index + 2) + " · " + (at_ms / 1000).toFixed(2) + " s"));
+    for (const [key, label] of Object.entries(labels)) {
+      if (JSON.stringify(previous[key]) === JSON.stringify(settings[key])) continue;
+      item.append(element("div", label + " " + display(key, previous[key]) + " → " + display(key, settings[key])));
+      if (key === "terms" && settings.terms.length) {
+        const detail = element("details", "");
+        detail.append(element("summary", "Show vocabulary"), element("p", settings.terms.join(", ")));
+        item.append(detail);
+      }
+    }
+    $("changes").append(item);
+    previous = settings;
+  }
+}
+
 function renderTurns(data) {
   const turns = data.turns;
   const metrics = summarize(data);
@@ -122,9 +156,14 @@ function renderTurns(data) {
   }
   const list = $("reviewTurns");
   list.replaceChildren();
-  turns.forEach(({text, at_ms, lines, timing}, index) => {
+  turns.forEach(({text, at_ms, lines, timing, start_version, end_version}, index) => {
+    let setting = "";
+    if (data.changes?.length && start_version) {
+      setting = "  ·  Set " + start_version;
+      if (end_version !== start_version) setting += " → " + end_version + " (changed during turn)";
+    }
     const card = element("article", "");
-    card.append(element("b", "TURN " + (index+1) + "  ·  " + (at_ms/1000).toFixed(1) + " s" +
+    card.append(element("b", "TURN " + (index+1) + "  ·  " + (at_ms/1000).toFixed(1) + " s" + setting +
         (timing.interrupted ? "  ·  Playback interrupted" : "")),
       element("p", text, "learner"));
     for (const line of lines) card.append(element("p", line.text));
@@ -152,7 +191,8 @@ async function inspectSession(id, button) {
     $("when").textContent = exercise(data.mode) + " · " + stamp(data);
     const cfg = data.settings;
     const hints = cfg.languages === "default" ? (data.mode === "coach" ? "en" : "en-es-fr") : cfg.languages;
-    $("configuration").textContent = [
+    renderChanges(data);
+    $("configuration").textContent = (data.changes?.length ? "Set 1 · " : "") + [
       Math.round(data.duration_ms / 1000) + " s", cfg.source, "Silence " + cfg.minimum + "–" + cfg.maximum + " ms",
       "Delay " + ms(cfg.delay), "Threshold " + cfg.threshold.toFixed(2), "Hints " + hints, data.model,
     ].join(" · ");

@@ -38,10 +38,12 @@ class Journal:
         self.id = uuid4().hex
         self.folder = ROOT / self.id
         self.audio = None
+        self.settings = settings
+        self.speech_version = None
         self.data = {
             "id": self.id, "started": datetime.now(timezone.utc).isoformat(),
             "mode": mode, "model": model, "settings": settings.model_dump(),
-            "status": "open", "turns": [], "notices": [], "duration_ms": 0,
+            "status": "open", "changes": [], "turns": [], "notices": [], "duration_ms": 0,
         }
 
     def __enter__(self):
@@ -71,14 +73,33 @@ class Journal:
         temp.write_text(json.dumps(self.data, ensure_ascii=False), encoding="utf-8")
         temp.replace(self.folder / "session.json")
 
+    @property
+    def version(self):
+        return len(self.data["changes"]) + 1
+
+    def change_settings(self, settings):
+        if settings != self.settings:
+            self.settings = settings
+            self.data["changes"].append({
+                "at_ms": self.elapsed(), "settings": settings.model_dump(),
+            })
+            self.save()
+
     def event(self, msg):
         turns = self.data["turns"]
         kind = msg["type"]
+        if kind == "speech":
+            self.speech_version = self.version
+            return
         if kind == "user":
-            turns.append({"at_ms": self.elapsed(), "text": msg["text"], "lines": [], "timing": {}})
+            turns.append({
+                "at_ms": self.elapsed(), "text": msg["text"], "lines": [], "timing": {},
+                "start_version": self.speech_version or self.version, "end_version": self.version,
+            })
+            self.speech_version = None
         elif kind == "reply" and turns:
             turns[-1]["lines"] = msg["lines"]
-        elif kind in ("warning", "error"):
+        elif kind in ("warning", "error", "stream_warning"):
             self.data["notices"].append({"at_ms": self.elapsed(), "text": msg["text"]})
         else:
             return
@@ -135,6 +156,7 @@ def sessions():
                 data = read(folder.name)
                 rows.append({
                     **{k: data[k] for k in ("id", "started", "mode", "duration_ms", "playable", "status")},
+                    "change_count": len(data.get("changes", [])),
                     "count": len(data["turns"]), "source": data["settings"]["source"],
                     "minimum": data["settings"]["minimum"], "maximum": data["settings"]["maximum"],
                 })

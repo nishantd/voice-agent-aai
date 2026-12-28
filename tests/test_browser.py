@@ -42,13 +42,20 @@ def exercise(page, port, tmp_path):
         return silent.stream;
     }""")
 
-    configurations = []
+    configurations, updates = [], []
 
     def socket(ws):
         sockets.append(ws)
         def receive(data):
             if isinstance(data, bytes):
                 frames.append(len(data))
+            elif json.loads(data).get("type") == "settings":
+                patch = json.loads(data)["changes"]
+                updates.append(patch)
+                if patch == {"delay": 750}:
+                    ws.send(json.dumps({"type": "settings_error", "text": "Could not queue settings."}))
+                else:
+                    ws.send(json.dumps({"type": "settings", "version": 1 + len(updates)}))
             elif "turn" not in json.loads(data):
                 configurations.append(json.loads(data))
                 ws.send(json.dumps({"type": "ready"}))
@@ -66,7 +73,34 @@ def exercise(page, port, tmp_path):
     ws = sockets[0]
     assert ws.url.endswith("/voice/tutor?configure=true")
     assert configurations[0]["minimum"] == 1100
-    assert page.is_disabled("#minimum")
+    assert page.is_enabled("#minimum")
+    assert page.is_enabled("#patient")
+    assert page.is_disabled("#record") and page.is_disabled("#coach")
+    page.click("#advanced summary")
+    page.fill("#delay", "250")
+    page.wait_for_function("current.version === 2")
+    assert updates == [{"delay": 250}]
+    page.fill("#threshold", "0.4")
+    page.select_option("#languages", "en-es")
+    page.fill("#terms", "Madrid, Café")
+    page.press("#terms", "Enter")
+    page.wait_for_function("current.settings.terms.length === 2")
+    assert page.evaluate("current.settings.languages") == "en-es"
+    assert page.evaluate("current.settings.threshold") == 0.4
+    page.fill("#terms", "")
+    page.press("#terms", "Enter")
+    page.wait_for_function("current.settings.terms.length === 0")
+    assert updates[-1] == {"terms": []}
+    page.click('[data-preset="Fast response"]')
+    page.wait_for_function("current.settings.maximum === 640")
+    page.check("#patient")
+    page.wait_for_function("current.settings.minimum === 1100")
+    assert updates[-1] == {"minimum": 1100, "maximum": 1800}
+    page.fill("#delay", "750")
+    page.wait_for_function("document.querySelector('#liveStatus').textContent.includes('Could not queue')")
+    assert page.input_value("#delay") == "0"
+    assert len(sockets) == 1
+    page.click("#advanced summary")
     page.click("#mic")
     assert page.inner_text("#state") == "Muted"
     page.click("#mic")
@@ -93,6 +127,7 @@ def exercise(page, port, tmp_path):
     assert page.inner_text("#start") == "End session"
     page.click("#start")
     assert page.evaluate("silent.stream.getTracks()[0].readyState") == "ended"
+    assert page.is_hidden("#liveStatus") and page.is_enabled("#record")
     with page.expect_download() as download:
         page.click("#export")
     path = tmp_path / "timings.json"
@@ -166,10 +201,15 @@ def exercise(page, port, tmp_path):
         text="<button>unsafe</button>", at_ms=1010, lines=[],
         timing=dict(signal_to_playback_ms=800, interrupted=True),
     )])
+    changed = dict(cfg, delay=500, terms=[])
+    detail["changes"] = [dict(at_ms=750, settings=changed)]
+    detail["turns"][0].update(start_version=1, end_version=2)
     other = dict(row, id="b"*32)
     page.route("**/api/sessions", lambda r: r.fulfill(json=[row, other]))
     page.route("**/api/sessions/" + row["id"], lambda r: r.fulfill(json=detail))
-    page.route("**/api/sessions/" + other["id"], lambda r: r.fulfill(json=dict(detail, turns=[])))
+    legacy = dict(detail, id=other["id"], turns=[])
+    del legacy["changes"]
+    page.route("**/api/sessions/" + other["id"], lambda r: r.fulfill(json=legacy))
     page.route("**/api/sessions/*/audio", lambda r: r.fulfill(path=clip, content_type="audio/wav"))
     page.click("#history")
     page.wait_for_selector("#report:visible")
@@ -180,9 +220,16 @@ def exercise(page, port, tmp_path):
     assert page.inner_text("#reviewTurns .learner") == "<button>unsafe</button>"
     assert page.locator("#reviewTurns button").count() == 0
     assert "800 ms" in page.inner_text("#stats")
+    assert "Set 2 · 0.75 s" in page.inner_text("#changes")
+    assert "Interruption delay 0 ms → 500 ms" in page.inner_text("#changes")
+    assert "changed during turn" in page.inner_text("#reviewTurns")
     page.select_option("#compare", other["id"])
     page.wait_for_selector("#comparison .changed")
     assert "800 ms" in page.inner_text("#comparison")
+    page.locator("#listing button").last.click()
+    page.wait_for_selector("#reviewTurns", state="visible")
+    page.wait_for_function("document.querySelector('#reviewTurns').textContent.includes('No finalized speech')")
+    assert page.is_hidden("#changeHistory")
     page.click("#coach")
     assert page.is_hidden("#archive")
     assert page.is_hidden("#practice")

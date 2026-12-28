@@ -146,3 +146,12 @@ main > *, .knobs > * { min-width: 0 }
   #practice .row { flex-wrap: wrap }
   #practice blockquote, #transcript:not(.started) #practice blockquote { font-size: 21px }
 }
+
+#advanced summary #liveStatus { color: #215746; font-weight: 650; font-variant-numeric: tabular-nums }
+#controls #liveHint { margin-top: 14px; color: #215746 }
+#changeHistory { margin: 18px 0; background: #f4f7ed; border-radius: 14px; padding: 16px }
+#changeHistory h3 { font-size: 15px; margin: 0 }
+#changes { list-style: none; padding: 0; margin: 0; font-size: 14px }
+#changes li { margin-top: 12px }
+#changes b { display: block; font-size: 13px; color: #215746; font-variant-numeric: tabular-nums }
+#changes details { margin-top: 5px }

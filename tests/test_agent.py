@@ -77,6 +77,8 @@ def test_interruption_cancels_inflight_generation():
 
 
 def test_browser_contract(monkeypatch):
+    updates = []
+
     class Stt:
         def __init__(self, options):
             self.events = {}
@@ -94,6 +96,9 @@ def test_browser_contract(monkeypatch):
             assert params.sample_rate == 16000
             assert "es" in params.language_codes
             await self.events[main.RealTimeEvents.Begin](self, None)
+
+        async def set_params(self, params):
+            updates.append(params.model_dump(exclude_none=True))
 
         async def stream(self, data):
             emit = self.events[main.RealTimeEvents.Turn]
@@ -127,6 +132,12 @@ def test_browser_contract(monkeypatch):
     monkeypatch.setattr(main.aai, "AsyncTextToSpeech", lambda **kw: client(tts))
     with TestClient(main.app).websocket_connect("/voice/tutor", headers={"origin":"http://testserver"}) as ws:
         assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "settings", "changes": {"record": True}})
+        assert ws.receive_json()["type"] == "settings_error"
+        for _ in range(2):
+            ws.send_json({"type": "settings", "changes": {"minimum": 1100, "maximum": 1800}})
+            assert ws.receive_json() == {"type": "settings", "version": 2}
+        assert updates == [{"min_turn_silence": 1100, "max_turn_silence": 1800}]
         ws.send_bytes(bytes(3200))
         assert [ws.receive_json()["type"] for _ in range(5)] == ["speech", "partial", "user", "reply", "audio"]
         assert ws.receive_bytes() == bytes(4)
