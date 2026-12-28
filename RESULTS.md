@@ -64,3 +64,16 @@ In one muted Chromium session, we used the browser microphone harness to stream 
 | Set 9, 128–1,280 ms silence | 2 | 1 | 344 ms |
 
 This pair checks the live update path and illustrates the trade-off. It does not establish a general performance improvement. The timing here ends at the final transcript, earlier than the playback measurements above. The SDK queues updates without a separate acknowledgement from the recognizer.
+
+## Phrase recovery across finalized turns
+
+In two separate muted Chromium sessions, a synthetic microphone played “How do I order a coffee in Spanish?”, then “Un café” and “Por favor” as separate utterances. The test used the live AssemblyAI streaming recognizer, Gateway and speech synthesis services. The browser waited for the first fragment to finalize in both runs.
+
+| When the learner continued | What the browser observed | Result |
+| --- | --- | --- |
+| As soon as the continuation prompt appeared | No cue audio was scheduled | Both transcripts matched the target together |
+| During the spoken cue | Playback was interrupted when speech resumed | Both transcripts matched the target together |
+
+Session review kept both transcripts in each run and labeled the recovered phrase. These are functional checks with synthetic speech, without a physical microphone, background speech or acoustic echo. The app's matching logic joins the words for evaluation. The two recognizer turns remain separate. The intentional wait before a cue contributes to playback timing, so compare cue timing separately from ordinary replies.
+
+Run `uv run python -m pytest -q tests/test_recovery.py` for offline cases or follow [the manual exercise](README.md#finish-a-phrase-across-pauses) to try the overlap with a headset.

@@ -144,15 +144,42 @@ def exercise(page, port, tmp_path):
     page.wait_for_selector("#mic:visible")
     ws = sockets[-1]
     send("user", text="Coffee in Spanish?", end_ms=10)
-    send("reply", lines=[{"language": "spanish", "text": "Un café."}], llm_ms=30, complete=False)
+    target = "Un café, por favor."
+    send("reply", lines=[{"language": "spanish", "text": target}], llm_ms=30, complete=False)
     page.wait_for_selector('#sample[lang="es"]')
-    send("user", text="Un café.", end_ms=20)
+    progress = dict(kind="waiting", language="spanish", heard="Un café.", target=target,
+                    parts=1, remaining="por favor.")
+    send("speech")
+    send("user", text="Un café.", end_ms=20, practice=progress, resume_ms=12000)
+    page.wait_for_function("document.querySelector('#cue').textContent === 'Continue in Spanish'")
+    assert page.inner_text("#sample") == "“por favor.”"
+    send("reply", lines=[{"language": "english", "text": "Take your time."}],
+         practice_cue=True, repeat_matched=False, llm_ms=None, complete=False)
+    send("audio", tts_ms=60)
+    ws.send(bytes(24000 * 2 * 5))
+    page.wait_for_function("document.querySelector('#state').textContent === 'Speaking'")
+    assert page.inner_text("#sample") == "“por favor.”"
+    assert page.is_hidden("#another")
+    send("speech")
+    send("partial", text="Por")
+    page.wait_for_selector("#partial:visible")
+    assert page.evaluate("current.sources.size") == 0
+    assert page.evaluate("timings[1].interrupted")
+    send("user", text="Por favor.", end_ms=30, practice=dict(
+        progress, kind="recovered", parts=2, heard="Un café. Por favor.", remaining=""))
     send("reply", lines=[{"language": "english", "text": "The words match."}],
          repeat_matched=True, llm_ms=0, complete=False)
     page.wait_for_selector('#sample[lang="en"]')
     assert "train station" in page.inner_text("#sample")
     assert "And in French?" in page.inner_text("#tip")
     assert "train station" not in page.inner_text("#log")
+    assert "Phrase completed across 2 turns" in page.inner_text("#log")
+    assert page.is_visible("#another")
+    send("speech")
+    send("user", text="Un café.", end_ms=40, practice=progress, resume_ms=150)
+    page.wait_for_selector("#another", state="hidden")
+    page.wait_for_selector("#another:visible")
+    assert page.inner_text("#sample") == "“Un café, por favor.”"
     page.click("#start")
     # A silent file ends before the first complete packet. Silence must continue
     # after it ends to let the recognizer finalize without using a microphone.
@@ -205,7 +232,8 @@ def exercise(page, port, tmp_path):
     )])
     changed = dict(cfg, delay=500, terms=[])
     detail["changes"] = [dict(at_ms=750, settings=changed)]
-    detail["turns"][0].update(start_version=1, end_version=2)
+    detail["turns"][0].update(start_version=1, end_version=2, practice=dict(
+        progress, kind="recovered", parts=2, heard="Un café. Por favor.", remaining=""))
     other = dict(row, id="b"*32)
     page.route("**/api/sessions", lambda r: r.fulfill(json=[row, other]))
     page.route("**/api/sessions/" + row["id"], lambda r: r.fulfill(json=detail))
@@ -225,6 +253,7 @@ def exercise(page, port, tmp_path):
     assert "Set 2 · 0.75 s" in page.inner_text("#changes")
     assert "Interruption delay 0 ms → 500 ms" in page.inner_text("#changes")
     assert "changed during turn" in page.inner_text("#reviewTurns")
+    assert "Phrase completed across 2 turns" in page.inner_text("#reviewTurns")
     page.select_option("#compare", other["id"])
     page.wait_for_selector("#comparison .changed")
     assert "800 ms" in page.inner_text("#comparison")

@@ -95,6 +95,7 @@ class Journal:
             turns.append({
                 "at_ms": self.elapsed(), "text": msg["text"], "lines": [], "timing": {},
                 "start_version": self.speech_version or self.version, "end_version": self.version,
+                **({"practice": msg["practice"]} if "practice" in msg else {}),
             })
             self.speech_version = None
         elif kind == "reply" and turns:

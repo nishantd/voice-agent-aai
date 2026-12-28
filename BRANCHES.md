@@ -1,6 +1,6 @@
 # Which branch should I try?
 
-Use **experiment/live-settings** to tune recognition during a call. **experiment/session-review** is the fallback with fixed settings per session. The tutor and classic pitch coach work in this build. The optional comedy panel lives on its own branch.
+Use **experiment/phrase-recovery** to finish a repetition across multiple speech turns. **experiment/live-settings** is the previous build with live recognition controls. **experiment/session-review** is the fallback with fixed settings per session. The tutor and classic pitch coach work in this build. The optional comedy panel lives on its own branch.
 
 | GitHub branch | What to try | Based on |
 | --- | --- | --- |
@@ -11,13 +11,18 @@ Use **experiment/live-settings** to tune recognition during a call. **experiment
 | [milestone/live-playground](https://github.com/nishantd/voice-agent-aai/tree/milestone/live-playground) | Tune recognition and inject learner audio through the live browser pipeline without keeping a session archive | customer-scenarios |
 | [experiment/session-review](https://github.com/nishantd/voice-agent-aai/tree/experiment/session-review) | Compare saved sessions, inspect transcripts and listen to both sides in their original timing | live-playground |
 | [experiment/live-settings](https://github.com/nishantd/voice-agent-aai/tree/experiment/live-settings) | Change recognition controls during a session and see timestamped changes alongside turn timing | session-review |
+| [experiment/phrase-recovery](https://github.com/nishantd/voice-agent-aai/tree/experiment/phrase-recovery) | Interrupt a gentle cue to finish a phrase and inspect the separate transcripts for the same attempt | live-settings |
 | [experiment/yc-panel](https://github.com/nishantd/voice-agent-aai/tree/experiment/yc-panel) | Try the three parody interviewers and answer two questions before getting feedback | tutor-reliability |
 
 ## Switch builds
 
-Stop the server first. From a clean checkout run `git fetch origin`, then `git switch experiment/live-settings` or `git switch experiment/session-review`. Run `uv sync --locked`, restart with `uv run python main.py`, then reload localhost:9000. The same project key works on each branch.
+Stop the server first. From a clean checkout run `git fetch origin`, then `git switch experiment/phrase-recovery` or `git switch experiment/live-settings`. Run `uv sync --locked`, restart with `uv run python main.py`, then reload localhost:9000. The same project key works on each branch.
 
 Session files stay on the server when you change branches. Each session directory includes its own ignore rule. To keep private files entirely outside the checkout, export LINGO_SESSIONS_DIR before starting Python.
+
+## Phrase recovery demo
+
+Follow the [split coffee order](README.md#finish-a-phrase-across-pauses). A pause setting changes when AssemblyAI finalizes speech. The tutor can also recover when a pause is long enough for even the patient setting to finalize the first part. Compare those separate behaviors in the session history.
 
 ## Recommended demo
 

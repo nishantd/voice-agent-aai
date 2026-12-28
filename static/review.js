@@ -156,7 +156,7 @@ function renderTurns(data) {
   }
   const list = $("reviewTurns");
   list.replaceChildren();
-  turns.forEach(({text, at_ms, lines, timing, start_version, end_version}, index) => {
+  turns.forEach(({text, at_ms, lines, timing, start_version, end_version, practice}, index) => {
     let setting = "";
     if (data.changes?.length && start_version) {
       setting = "  ·  Set " + start_version;
@@ -166,8 +166,12 @@ function renderTurns(data) {
     card.append(element("b", "TURN " + (index+1) + "  ·  " + (at_ms/1000).toFixed(1) + " s" + setting +
         (timing.interrupted ? "  ·  Playback interrupted" : "")),
       element("p", text, "learner"));
+    if (practice) {
+      const label = practiceLabel(practice);
+      card.append(element("p", practice.kind === "recovered" ? label + " · “" + practice.target + "”" : label, "caption"));
+    }
     for (const line of lines) card.append(element("p", line.text));
-    if (!lines.length) card.append(element("p", "No reply received.", "caption"));
+    if (!lines.length && practice?.kind !== "waiting") card.append(element("p", "No reply received.", "caption"));
     card.append(element("p", [
       "Transcript " + ms(timing.signal_to_final_ms), "LLM " + ms(timing.llm_ms),
       "First audio " + ms(timing.tts_ms), "Playback " + ms(timing.signal_to_playback_ms),

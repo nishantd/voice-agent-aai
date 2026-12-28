@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 from contextlib import suppress
+from dataclasses import asdict
 from pathlib import Path
 from time import monotonic
 from urllib.parse import urlsplit
@@ -21,7 +22,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.websockets import WebSocketState
 
-from conversation import Conversation
+from conversation import Conversation, Line
+from recovery import CUE_DELAY, RESUME_WINDOW, PhraseRecovery
 from settings import Settings
 from journal import Journal, router
 
@@ -61,6 +63,8 @@ class Session:
         self.tts = tts
         self.response = None
         self.last_turn = -1
+        self.recovery = PhraseRecovery() if mode == "tutor" else None
+        self.speech_at = None
         self.speaking = False
 
     async def emit(self, message):
@@ -79,6 +83,7 @@ class Session:
         if self.speaking or self.chat.complete:
             return
         self.speaking = True
+        self.speech_at = monotonic()
         await self.cancel()
         await self.emit({"type": "speech"})
 
@@ -93,22 +98,44 @@ class Session:
             return
         self.speaking = False
         self.last_turn = event.turn_order
+        # Commit the fragment before starting cancellable guidance. New speech can
+        # interrupt a cue even before its task has had a chance to run.
+        progress = None
+        if self.recovery:
+            progress = self.recovery.accept(
+                self.chat.practice_target, text, started=self.speech_at, finalized=monotonic(),
+            )
         await self.emit({
             "type": "user", "text": text,
             "end_ms": event.words[-1].end if event.words else None,
+            **({"practice": asdict(progress)} if progress else {}),
+            **({"resume_ms": round(RESUME_WINDOW * 1000)} if progress and progress.remaining else {}),
         })
-        self.response = asyncio.create_task(self.answer(text))
+        self.response = asyncio.create_task(self.answer(text, progress))
 
-    async def answer(self, text):
+    async def answer(self, text, progress=None):
         stage = "LLM Gateway"
         try:
             async with asyncio.timeout(35):
-                start = monotonic()
-                lines = await self.chat.respond(text, self.gateway, MODEL)
+                waiting = progress is not None and progress.kind == "waiting"
+                if waiting:
+                    await asyncio.sleep(CUE_DELAY)
+                    # Keep encouragement out of the model history and preserve the target.
+                    lines = [Line(
+                        language="english",
+                        text="Take your time. You can finish the phrase when you're ready.",
+                    )]
+                    llm_ms = None
+                else:
+                    start = monotonic()
+                    attempt = progress.heard if progress else text
+                    lines = await self.chat.respond(attempt, self.gateway, MODEL)
+                    llm_ms = elapsed(start)
                 await self.emit({
                     "type": "reply", "lines": [line.model_dump() for line in lines],
-                    "llm_ms": elapsed(start), "complete": self.chat.complete,
-                    "repeat_matched": self.chat.repeat_matched,
+                    "llm_ms": llm_ms, "complete": self.chat.complete,
+                    "repeat_matched": not waiting and self.chat.repeat_matched,
+                    **({"practice_cue": True} if waiting else {}),
                 })
                 stage = "speech synthesis"
                 start = monotonic()

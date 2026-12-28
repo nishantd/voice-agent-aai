@@ -74,6 +74,37 @@ function practiceCue({lines, repeat_matched}) {
   $("tip").textContent = "Say the phrase back just as you heard it.";
 }
 
+function practiceLabel(progress) {
+  if (progress.kind === "waiting") return "Phrase in progress";
+  if (progress.kind === "restarted") return "Repeated from the start";
+  return "Phrase completed across " + progress.parts + " turns";
+}
+
+function clearContinuation(s) {
+  clearTimeout(s.resumeTimer);
+  if (!s.continuation) return;
+  const {target, language} = s.continuation;
+  s.continuation = null;
+  $("another").hidden = false;
+  practiceCue({lines: [{text: target, language}]});
+}
+
+function showContinuation(s, msg) {
+  const progress = s.continuation = msg.practice;
+  $("another").hidden = true;
+  $("state").textContent = "Listening for the rest…";
+  $("cue").textContent = "Continue in " + (progress.language === "spanish" ? "Spanish" : "French");
+  $("sample").lang = progress.language === "spanish" ? "es" : "fr";
+  $("sample").textContent = "“" + progress.remaining + "”";
+  $("tip").textContent = "I heard “" + progress.heard + "” Finish the phrase or start it again.";
+  s.resumeTimer = setTimeout(() => {
+    if (current !== s) return;
+    clearContinuation(s);
+    if (!s.sources.size) $("state").textContent = s.muted ? "Muted" : "Listening";
+    log(s, "Continuation window ended");
+  }, msg.resume_ms);
+}
+
 function reset() {
   timings.length = 0;
   $("export").disabled = true;
@@ -112,7 +143,10 @@ function appendTurn(user, lines) {
   const card = document.createElement("article");
   const name = document.createElement("b");
   name.textContent = user ? "You" : (mode === "coach" ? "Pitch coach" : "Lingo");
-  if (user) card.className = "user";
+  if (user) {
+    card.className = "user";
+    if (lines[0].practice) name.textContent += " · " + practiceLabel(lines[0].practice);
+  }
   card.append(name);
   for (const line of lines) {
     const p = document.createElement("p");
@@ -148,6 +182,7 @@ function stop(s, reason = "Session ended") {
   if (current !== s) return;
   current = null;
   clearTimeout(s.timer);
+  clearContinuation(s);
   $("liveStatus").hidden = $("liveHint").hidden = true;
   stopAudio(s);
   s.ws?.close();
@@ -247,6 +282,8 @@ function receive(s, data) {
       log(s, "Transcription connected");
       break;
     case "speech":
+      // A timely start counts even if the final transcript arrives later.
+      clearTimeout(s.resumeTimer);
       if (s.sources.size) {
         timings.at(-1).interrupted = true;
         publishTiming();
@@ -261,6 +298,7 @@ function receive(s, data) {
       $("scroll").scrollTop = $("scroll").scrollHeight;
       break;
     case "user":
+      clearContinuation(s);
       clearMetrics();
       s.wordEnd = msg.end_ms == null ? null : s.captureStart + msg.end_ms;
       const endpoint = s.wordEnd == null ? null : Math.round(s.ctx.currentTime * 1000 - s.wordEnd);
@@ -274,12 +312,16 @@ function receive(s, data) {
       $("count").textContent = timings.length === 1 ? "1 turn" : timings.length + " turns";
       appendTurn(true, [msg]);
       log(s, "Turn finalized");
+      if (msg.practice) {
+        log(s, practiceLabel(msg.practice));
+        if (msg.practice.kind === "waiting") showContinuation(s, msg);
+      }
       break;
     case "reply":
       timings.at(-1).llm_ms = msg.llm_ms;
       publishTiming();
-      $("llm").textContent = msg.llm_ms;
-      if (mode === "tutor") practiceCue(msg);
+      $("llm").textContent = msg.llm_ms ?? "—";
+      if (mode === "tutor" && !msg.practice_cue) practiceCue(msg);
       appendTurn(false, msg.lines);
       s.complete = msg.complete;
       if (s.complete) {

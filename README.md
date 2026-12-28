@@ -2,7 +2,17 @@
 
 Ask for a phrase in Spanish or French, listen, and repeat it back. Switch to **Pitch coach** for a short investor interview. It takes a pitch, asks two questions one at a time, then gives a strength, a gap and one next step based on the answers.
 
-**Live settings experiment** · [Compare branches and follow the demo](BRANCHES.md) · [Why a customer might switch](CUSTOMER_PROBLEMS.md)
+**Phrase recovery experiment** · [Compare branches and follow the demo](BRANCHES.md) · [Why a customer might switch](CUSTOMER_PROBLEMS.md)
+
+## Finish a phrase across pauses
+
+1. Ask “How do I order a coffee in Spanish?” If the tutor gives you “Un café, por favor,” say only “Un café” and wait for the transcript to finalize.
+2. The right panel shows “por favor.” Finish immediately or wait for the tutor to say “Take your time” and speak over it. The cue stops when the app detects speech. You can also restart with the whole phrase.
+3. Open **Sessions** after ending. Each finalized transcript keeps its original timing. A successful continuation is labeled **Phrase completed across 2 turns** (or more). The tutor checks the joined words once. The turn count still measures recognizer turns.
+
+The app waits 1.25 seconds after a matching fragment before offering a cue. Speech detected within 12 seconds of the last matching fragment can continue the attempt, even if its transcript arrives later. After that window, repeat the whole phrase. Changing the pause sliders affects transcription timing. The two recovery intervals are separate app defaults in [recovery.py](recovery.py).
+
+Recovery applies only when repeating a known tutor phrase. Words must match consecutively from the beginning, ignoring case and punctuation while keeping accents. A fresh prefix starts over. A different request, language switch or mismatch clears the unfinished attempt and goes through normal tutoring. There is no automatic joining of unrelated conversation, initial requests or founder answers. A transcript error can still prevent recovery.
 
 ## Session review and privacy
 
