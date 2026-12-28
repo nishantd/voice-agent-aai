@@ -67,14 +67,16 @@ def exercise(page, port, tmp_path):
     page.click("#another")
     assert "bill in French" in page.inner_text("#sample")
     assert page.inner_text("#count") == "0 turns"
-    page.check("#patient")
+    assert page.locator("#patient").count() == 0
+    page.click("#advanced summary")
+    page.click('[data-preset="Longer pauses"]')
     page.click("#start")
     page.wait_for_selector("#mic:visible")
     ws = sockets[0]
     assert ws.url.endswith("/voice/tutor?configure=true")
     assert configurations[0]["minimum"] == 1100
     assert page.is_enabled("#minimum")
-    assert page.is_enabled("#patient")
+    assert page.is_enabled('[data-preset="Longer pauses"]')
     assert page.is_disabled("#record") and page.is_disabled("#coach")
     page.click("#advanced summary")
     page.fill("#delay", "250")
@@ -93,12 +95,12 @@ def exercise(page, port, tmp_path):
     assert updates[-1] == {"terms": []}
     page.click('[data-preset="Fast response"]')
     page.wait_for_function("current.settings.maximum === 640")
-    page.check("#patient")
+    page.click('[data-preset="Longer pauses"]')
     page.wait_for_function("current.settings.minimum === 1100")
-    assert updates[-1] == {"minimum": 1100, "maximum": 1800}
+    assert updates[-1] == {"minimum": 1100, "maximum": 1800, "delay": 500}
     page.fill("#delay", "750")
     page.wait_for_function("document.querySelector('#liveStatus').textContent.includes('Could not queue')")
-    assert page.input_value("#delay") == "0"
+    assert page.input_value("#delay") == "500"
     assert len(sockets) == 1
     page.click("#advanced summary")
     page.click("#mic")

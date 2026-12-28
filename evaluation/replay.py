@@ -76,7 +76,8 @@ def replay(browser, audio, duration, reference, patient):
         page.goto("http://127.0.0.1:9000")
         page.evaluate(MIC, audio)
         if patient:
-            page.check("#patient")
+            page.click("#advanced summary")
+            page.click('[data-preset="Longer pauses"]')
         page.click("#start")
         page.wait_for_function("document.querySelector('#state').textContent === 'Listening'")
         page.evaluate("playClip()")
@@ -110,7 +111,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wav", type=Path)
     parser.add_argument("--reference", type=Path, help="Local reference transcript for word error rate")
-    parser.add_argument("--patient", action="store_true", help="Allow longer pauses")
+    parser.add_argument("--patient", action="store_true", help="Select the Longer pauses preset")
     parser.add_argument("--repeat", type=int, choices=range(1, 6), default=1)
     parser.add_argument("--live", action="store_true", required=True,
                         help="Send approved audio to AssemblyAI via the local app. Charges may apply.")

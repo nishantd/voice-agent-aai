@@ -141,7 +141,7 @@ function stopAudio(s) {
 }
 
 function lockControls(locked) {
-  for (const id of ["record", "history", "controls", "patient", "tutor", "coach"]) $(id).disabled = locked;
+  for (const id of ["record", "history", "controls", "tutor", "coach"]) $(id).disabled = locked;
 }
 
 function stop(s, reason = "Session ended") {
@@ -226,7 +226,7 @@ function receive(s, data) {
     case "ready":
       clearTimeout(s.timer);
       s.ready = true;
-      $("controls").disabled = $("patient").disabled = false;
+      $("controls").disabled = false;
       $("liveStatus").hidden = $("liveHint").hidden = false;
       $("liveStatus").textContent = "Live · Set 1";
       s.input.connect(s.capture).connect(s.ctx.destination);

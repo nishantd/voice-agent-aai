@@ -18,7 +18,7 @@ Aim for 7 minutes 30 seconds. Use the same video for the founder exercise. Repla
 2. Repeat the actual phrase. Show the new suggested question after a match. Explain that the app checks the recognized words locally and cannot grade pronunciation.
 3. Ask "And in French?" after repeating the Spanish. Listen for the same coffee order in French and repeat it. The app retains the previous phrase for this switch.
 4. Ask for the next suggested phrase. Interrupt the English repetition cue with "How do I ask for a glass of water in Spanish?" Show the corresponding session event if playback was interrupted.
-5. End the session and save the timings. If time allows, repeat a hesitant request with **Allow longer pauses** selected.
+5. End the session and save the timings. If time allows, repeat a hesitant request with the **Longer pauses** preset selected.
 
 ## 2:30–3:40 · The engineering trade-off
 

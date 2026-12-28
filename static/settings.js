@@ -14,7 +14,6 @@ function showSettings() {
     $(id + "Value").value = label;
     $(id).setAttribute("aria-valuetext", label);
   }
-  $("patient").checked = values[0] === 1100 && values[1] === 1800;
   const profile = Object.keys(presets).find(key => presets[key].every((v,i) => values[i] === v));
   $("profile").textContent = (profile || "Custom") + " · " + values[0] + "–" + values[1] + " ms";
   for (const button of document.querySelectorAll("[data-preset]")) {
@@ -57,10 +56,6 @@ function bindSettings() {
   };
   $("controls").onchange = event => {
     if ([...ranges, "languages", "terms"].includes(event.target.id)) updateLiveSettings();
-  };
-  $("patient").onchange = () => {
-    setPace(presets[$("patient").checked ? "Longer pauses" : "Balanced"].slice(0,2));
-    updateLiveSettings();
   };
   for (const id of ranges) {
     $(id).oninput = () => {

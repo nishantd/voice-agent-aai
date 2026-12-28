@@ -29,9 +29,9 @@ The default is `qwen3.5-4b-32k-fast`. If you downloaded an earlier version, upda
 
 ## Live playground
 
-Open **Advanced settings** before starting or while connected. The three presets set both silence limits, interruption delay and speech threshold. The longer-pauses checkbox changes only silence limits. Try “Actually, French” during a reply at 500 ms and 0 ms interruption delay. This changes when the recognizer emits an early partial. Speech events can also stop playback, so the slider is not an exact stopwatch. Language hints and keyterms apply to recognition.
+Open **Advanced settings** before starting or while connected. The three presets set both silence limits, interruption delay and speech threshold. To adjust only the pause timing, use the two silence sliders. Try “Actually, French” during a reply at 500 ms and 0 ms interruption delay. This changes when the recognizer emits an early partial. Speech events can also stop playback, so the slider is not an exact stopwatch. Language hints and keyterms apply to recognition.
 
-Once the app is listening, release a slider, pick a preset, toggle **Allow longer pauses** or choose a language hint. For vocabulary, press Enter or leave the field to send your edits. Clear the field to remove the terms. The exercise, audio input and recording choice stay fixed until you end the session.
+Once the app is listening, release a slider, pick a preset or choose a language hint. For vocabulary, press Enter or leave the field to send your edits. Clear the field to remove the terms. The exercise, audio input and recording choice stay fixed until you end the session.
 
 The app uses the AssemblyAI SDK's `set_params` on the open stream. **Queued** means the SDK accepted the update for transmission. AssemblyAI sends no separate acknowledgement. Language steering starts on the next turn. For cleaner comparisons, change one setting between utterances and repeat the same request.
 
@@ -41,7 +41,7 @@ Read [customer hypotheses and blog sources](CUSTOMER_PROBLEMS.md) for the recomm
 
 ## Try it
 
-Select **Allow longer pauses** if you need more time to form a sentence. The longer setting requests a minimum of 1,100 ms and maximum of 1,800 ms of turn silence. Balanced explicitly requests 128 ms and 1,280 ms. Compare both with the same spoken prompt.
+Select **Advanced settings → Longer pauses** if you need more time to form a sentence. The longer setting requests a minimum of 1,100 ms and maximum of 1,800 ms of turn silence. Balanced explicitly requests 128 ms and 1,280 ms. Compare both with the same spoken prompt.
 
 - Ask “How do I order a coffee in Spanish?” Repeat the Spanish, then ask “And in French?” Listen for a French rendering of the same request.
 - The right panel shows what to say next. It displays the phrase to repeat and advances to a fresh question after a word match. **Another prompt** cycles through ten suggestions without sending text to the recognizer. Try interrupting a reply with a new phrase request and check whether playback stops.

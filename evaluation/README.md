@@ -33,7 +33,7 @@ uv run --group evaluation python -m evaluation.replay --live .venv/fixtures/jfk.
   --reference .venv/fixtures/jfk.txt --repeat 3
 ```
 
-Add `--patient` to replay the same file with **Allow longer pauses** selected. Run `uv run --group evaluation python -m pytest -q` with Chromium installed for the offline browser test.
+Add `--patient` to replay the same file with the **Longer pauses** preset selected. Run `uv run --group evaluation python -m pytest -q` with Chromium installed for the offline browser test.
 
 For new recordings use one mono 16 kHz PCM16 WAV per scenario, up to 60 seconds. Use separate reference files. Word error rate is word-level edit distance divided by the number of reference words across the entire clip. Splits are visible in the turn list even if WER is zero. For long pauses inspect whether the agent began too soon. An interrupted first stream can end before receiving a completion marker. The last reply must finish.
 
