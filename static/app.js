@@ -27,12 +27,63 @@ for (const [index, height] of [9,21,36,17,48,66,40,24,44,27,16,9].entries()) {
   $("wave").append(bar);
 }
 
+// Suggestions are reading cues only. They never enter the recognizer or transcript.
+const prompts = [
+  "How do I order a coffee in Spanish?",
+  "How do I ask for the bill in French?",
+  "How do I ask where the train station is in Spanish?",
+  "How do I say see you tomorrow in French?",
+  "How do I ask for a glass of water in Spanish?",
+  "How do I ask for a table for two in French?",
+  "How do I say my name is Alex in Spanish?",
+  "How do I say good night in French?",
+  "How do I ask for a ticket to Madrid in Spanish?",
+  "How do I say thank you in French?",
+];
+let promptIndex = 0;
+let repeatLanguage;
+
+function showPrompt() {
+  $("cue").textContent = "Try asking";
+  $("sample").lang = "en";
+  $("sample").textContent = "“" + prompts[promptIndex] + "”";
+  $("tip").textContent = repeatLanguage
+    ? "Or switch the last phrase by asking “And in " + (repeatLanguage === "spanish" ? "French" : "Spanish") + "?”"
+    : "Listen to the phrase, then repeat it back.";
+}
+
+function nextPrompt() {
+  promptIndex = (promptIndex + 1) % prompts.length;
+  showPrompt();
+}
+$("another").onclick = nextPrompt;
+showPrompt();
+
+function practiceCue({lines, repeat_matched}) {
+  if (repeat_matched) return nextPrompt();
+  const phrase = lines.find(line => line.language === "spanish" || line.language === "french");
+  if (!phrase) {
+    repeatLanguage = null;
+    return showPrompt();
+  }
+  repeatLanguage = phrase.language;
+  const spanish = repeatLanguage === "spanish";
+  $("cue").textContent = spanish ? "Repeat in Spanish" : "Repeat in French";
+  $("sample").lang = spanish ? "es" : "fr";
+  $("sample").textContent = "“" + phrase.text + "”";
+  $("tip").textContent = "Say the phrase back just as you heard it.";
+}
+
 function reset() {
   timings.length = 0;
   $("export").disabled = true;
   $("log").replaceChildren();
+  $("transcript").classList.remove("started");
   $("events").replaceChildren();
-  $("empty").hidden = false;
+  $("empty").hidden = mode !== "coach";
+  $("practice").hidden = mode !== "tutor";
+  repeatLanguage = null;
+  showPrompt();
   $("count").textContent = "0 turns";
   $("state").textContent = idle();
   clearMetrics();
@@ -50,15 +101,14 @@ function setMode(value) {
   $("coach").setAttribute("aria-pressed", coach);
   $("tag").textContent = coach ? "Founder practice" : "Spanish & French";
   $("title").textContent = coach ? "Pitch your startup." : "Practice out loud.";
-  $("brief").textContent = coach ? "Give a short pitch, then answer two follow-ups." : "Ask how to say a phrase, then try it yourself.";
-  $("sample").textContent = coach ? "“We help small cafés predict how much to bake each day.”" : "“How do I order a coffee in Spanish?”";
-  $("hint").textContent = coach ? "Explain who has the problem and how you solve it. Pause to let the coach respond." : "Follow up with “And in French?” or ask to role-play at a café.";
+  $("brief").textContent = coach ? "Give a short pitch, then answer two follow-ups." : "Ask for a phrase, listen, then repeat it back.";
   reset();
 }
 
 function appendTurn(user, lines) {
   $("partial").textContent = "";
   $("empty").hidden = true;
+  $("transcript").classList.add("started");
   const card = document.createElement("article");
   const name = document.createElement("b");
   name.textContent = user ? "You" : (mode === "coach" ? "Pitch coach" : "Lingo");
@@ -193,6 +243,7 @@ function receive(s, data) {
       $("state").textContent = "Listening";
       break;
     case "partial":
+      $("transcript").classList.add("started");
       $("partial").textContent = msg.text;
       $("scroll").scrollTop = $("scroll").scrollHeight;
       break;
@@ -215,6 +266,7 @@ function receive(s, data) {
       timings.at(-1).llm_ms = msg.llm_ms;
       publishTiming();
       $("llm").textContent = msg.llm_ms;
+      if (mode === "tutor") practiceCue(msg);
       appendTurn(false, msg.lines);
       s.complete = msg.complete;
       if (s.complete) {

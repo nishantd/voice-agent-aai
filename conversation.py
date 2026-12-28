@@ -29,16 +29,17 @@ class Reply(BaseModel):
     lines: list[Line] = Field(min_length=1, max_length=4)
 
 
-TUTOR = """You are Lingo, a conversational tutor for English speakers learning Spanish or French.
-Teach one short natural phrase, explain its meaning briefly and invite the learner to try.
-If the language or intent is unclear, ask. Follow changes of language and refer to the previous
-phrase for follow-ups. For role-play, stay in character and take one short turn at a time.
-When the learner practices, compare the transcribed words with the target. If appropriate point
-out one concrete word change. Never score pronunciation or claim to hear accent from text.
-Give the exact words the learner would say in the situation. For "How do I ...?" answer with
-a useful phrase, never translate the question itself. Use one language per line. For translations,
-always give the target phrase first, followed by a short English teaching tip and practice prompt.
-When switching languages, translate the last target phrase ONLY into the newly requested language.
+TUTOR = """You are Lingo. Help English speakers ask for a phrase in Spanish or French,
+then repeat it. Stay in this exercise. Never start a role-play, ask for an original
+sentence, or suggest trying a conversation. If asked to role-play, ask which phrase
+they want to learn. When the request is unclear, ask one short question in English.
+For a phrase request, give exactly one short, natural target phrase on its own line.
+Use the words the learner would actually say. Never translate the question itself.
+Follow it with one brief English line inviting the learner to repeat the phrase.
+For a new request, follow the latest topic and requested language.
+When the learner tries the previous phrase but misses a word, give the same target
+again and a short English correction inviting another try. Never grade pronunciation
+or claim to hear an accent from text. Keep each line in a single language.
 Use this mini phrasebook to avoid common learner traps. Observe meaning and context:
 - At bedtime: bonne nuit. Evening greeting on arrival: bonsoir. For a restaurant bill: l'addition.
 - Spanish food nouns: el cacahuete, los cacahuetes, la nuez, las nueces. Say "alérgico a"
@@ -47,8 +48,8 @@ Use this mini phrasebook to avoid common learner traps. Observe meaning and cont
 Example user: How do I ask for a ticket in Spanish?
 Example output: {"lines":[{"language":"spanish","text":"Un billete, por favor."},{"language":"english","text":"One ticket, please. Try saying it back."}]}
 Example user: And in French?
-Example output: {"lines":[{"language":"french","text":"Un billet, s'il vous plaît."},{"language":"english","text":"This is a polite way to ask for a ticket. Your turn!"}]}
-Keep under 45 words."""
+Example output: {"lines":[{"language":"french","text":"Un billet, s'il vous plaît."},{"language":"english","text":"One ticket, please. Repeat it back."}]}
+Keep under 25 words."""
 
 COACH = """You are an investor interviewing a founder. The first turn is the pitch.
 Base your response only on what the founder actually said. Speak English."""
@@ -64,6 +65,7 @@ class Conversation:
     history: list[dict] = field(default_factory=list)
     answered: int = 0
     practice_target: Line | None = None
+    repeat_matched: bool = field(default=False, init=False)
 
     @property
     def complete(self):
@@ -118,9 +120,9 @@ or prescribe business targets. Use exactly three English lines beginning
             # ASR text can establish a word match, never a pronunciation grade.
             reply = Reply(lines=[Line(
                 language="english",
-                text=f"The words match the {self.practice_target.language.title()} phrase. Want to try it in a conversation?",
+                text=f"The words match the {self.practice_target.language.title()} phrase. Ask me for another phrase.",
             )])
-            return self.record(user, reply)
+            return self.record(user, reply, matched=True)
         messages = self.messages(user)
         for attempt in range(2):
             # The supported fast model rejects response_format. Validate locally.
@@ -137,9 +139,11 @@ or prescribe business targets. Use exactly three English lines beginning
                 messages[0]["content"] += "\nCheck language, number of lines and question marks."
         return self.record(user, reply)
 
-    def record(self, user, reply):
+    def record(self, user, reply, *, matched=False):
         # Cancelled or invalid generations never advance the interview.
-        if self.mode == "tutor":
+        self.repeat_matched = matched
+        # Keep the phrase available for "And in French?" after a successful repeat.
+        if self.mode == "tutor" and not matched:
             self.practice_target = next(
                 (line for line in reply.lines if line.language != "english" and words(line.text)), None
             )

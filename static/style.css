@@ -129,3 +129,20 @@ main > *, .knobs > * { min-width: 0 }
 #comparison td, #comparison th { padding: 7px; border-bottom: 1px solid #dedfd8 }
 #comparison .changed { background: #edf6dc }
 #compare { max-width: 100%; font-weight: 400; margin: 6px 0 }
+
+/* The cue stays visible while the transcript scrolls independently. */
+#practice { background: #f4f7ed; border-radius: 18px; padding: 16px 20px; margin-top: 14px }
+#practice blockquote { font-size: 24px; overflow-wrap: anywhere; margin: 8px 0 }
+#tip { font-size: 14px; color: #52635a }
+#another { color: #215746; font-size: 13px; padding: 8px 10px; background: #e4edda }
+#transcript:has(#practice:not([hidden])) #scroll { height: 290px }
+#transcript:not(.started):has(#practice:not([hidden])) #scroll { display: none }
+#transcript:not(.started) #practice { margin-block: auto }
+#transcript:not(.started) #practice blockquote { font-size: 28px; margin: 14px 0 }
+@media (max-width: 750px) {
+  #transcript:has(#practice:not([hidden])) #scroll { height: 280px }
+  #transcript:not(.started) #practice { margin-top: 18px }
+  #practice { padding: 14px }
+  #practice .row { flex-wrap: wrap }
+  #practice blockquote, #transcript:not(.started) #practice blockquote { font-size: 21px }
+}

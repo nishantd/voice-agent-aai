@@ -13,7 +13,7 @@ Start with the customer’s baseline. Which language pairs drive usage, where do
 | How do I … [pause 800 ms] … ask for the bill? | One response after the full request |
 | Repeat the phrase with a missing word | Helpful feedback on the words without grading accent |
 | Interrupt an explanation with “Say it again slowly” | Old audio stops and stays stopped |
-| Ask the tutor to play a waiter | One in-character response with room for the learner |
+| Repeat the exact phrase, then ask “And in French?” | A new suggested prompt appears after the match and the switch keeps the original meaning |
 
 ## Observations from the reference build
 

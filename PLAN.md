@@ -20,7 +20,7 @@ Direct SDK calls keep provider behavior visible for the evaluation. Waiting for 
 | --- | ---: | --- |
 | Confirm provider access | 15 min | check_access.py and .env.example |
 | Connect the voice pipeline | 35 min | static/capture.js, main.py, static/app.js |
-| Implement teaching, practice and role-play | 20 min | conversation.py |
+| Implement phrase requests and repetition | 20 min | conversation.py |
 | Instrument turn timing and interruptions | 25 min | Session in main.py and the browser event log |
 | Check conversation behavior and design a comparison | 30 min | tests/test_agent.py and EVALUATION.md |
 | Prepare the demo and run instructions | 25 min | README.md and checklist below |
@@ -30,7 +30,7 @@ These are planning estimates. Reserve another 30 minutes for recording within th
 ## Verification checklist
 
 - [x] Run offline tests covering turn handling, interruption, coaching, exact repeats and browser protocol.
-- [x] Verify live Gateway responses for a Spanish coffee order, French follow-up, role-play and the founder exercise.
+- [x] Verify live Gateway responses for a Spanish coffee order, French follow-up, repeated phrases and the founder exercise.
 - [x] Open authenticated transcription and TTS sessions. Send silent frames from Chromium to the real transcription connection in both modes.
 - [x] Run recorded speech through the browser to real transcription, Gateway and TTS. Verify playback scheduling and interruption. See [results](RESULTS.md).
 - [x] Add timing export, compare pause settings, test multilingual requests and prepare [the demo outline](DEMO.md).
@@ -41,7 +41,7 @@ These are planning estimates. Reserve another 30 minutes for recording within th
 ## Video outline (under eight minutes)
 
 - 0:00–0:30 — Explain the learner problem and migration decision.
-- 0:30–2:45 — Order coffee, switch languages, practice and role-play. Demonstrate an interruption.
+- 0:30–2:45 — Order coffee, repeat the phrase, switch languages and try another suggested phrase. Demonstrate an interruption.
 - 2:45–4:00 — Walk through the pipeline, timing panel and one failure found during testing.
 - 4:00–6:45 — Explain the paired evaluation, actual observations, limitations and rollout criteria.
 - 6:45–7:45 — Show the two-question founder interview and condensed feedback.

@@ -56,6 +56,10 @@ def exercise(page, port, tmp_path):
 
     page.route_web_socket("**/voice/**", socket)
     page.goto(f"http://127.0.0.1:{port}")
+    assert "coffee in Spanish" in page.inner_text("#sample")
+    page.click("#another")
+    assert "bill in French" in page.inner_text("#sample")
+    assert page.inner_text("#count") == "0 turns"
     page.check("#patient")
     page.click("#start")
     page.wait_for_selector("#mic:visible")
@@ -70,12 +74,17 @@ def exercise(page, port, tmp_path):
     def send(kind, **fields):
         ws.send(json.dumps({"type": kind, **fields}))
 
+    assert "bill in French" in page.inner_text("#sample")
     send("speech")
+    send("partial", text="private")
+    page.wait_for_selector("#partial:visible")
     send("user", text="private transcript", end_ms=5)
     send("reply", lines=[{"language": "spanish", "text": "Hola"}], llm_ms=250, complete=False)
     send("audio", tts_ms=90)
     ws.send(bytes(24000 * 2 * 5))
     page.wait_for_function("document.querySelector('#state').textContent === 'Speaking'")
+    assert page.text_content("#cue") == "Repeat in Spanish"
+    assert "Hola" in page.inner_text("#sample")
     send("speech")
     send("user", text="second", end_ms=25)
     send("warning", text="Try again.")
@@ -94,6 +103,20 @@ def exercise(page, port, tmp_path):
     assert set(frames) == {3200}
     assert not errors
 
+    page.click("#start")
+    page.wait_for_selector("#mic:visible")
+    ws = sockets[-1]
+    send("user", text="Coffee in Spanish?", end_ms=10)
+    send("reply", lines=[{"language": "spanish", "text": "Un café."}], llm_ms=30, complete=False)
+    page.wait_for_selector('#sample[lang="es"]')
+    send("user", text="Un café.", end_ms=20)
+    send("reply", lines=[{"language": "english", "text": "The words match."}],
+         repeat_matched=True, llm_ms=0, complete=False)
+    page.wait_for_selector('#sample[lang="en"]')
+    assert "train station" in page.inner_text("#sample")
+    assert "And in French?" in page.inner_text("#tip")
+    assert "train station" not in page.inner_text("#log")
+    page.click("#start")
     # A silent file ends before the first complete packet. Silence must continue
     # after it ends to let the recognizer finalize without using a microphone.
     import wave
@@ -142,4 +165,6 @@ def exercise(page, port, tmp_path):
     assert "800 ms" in page.inner_text("#comparison")
     page.click("#coach")
     assert page.is_hidden("#archive")
+    assert page.is_hidden("#practice")
+    assert "cafés" in page.inner_text("#empty")
     assert not errors

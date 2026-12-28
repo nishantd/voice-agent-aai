@@ -107,6 +107,7 @@ class Session:
                 await self.emit({
                     "type": "reply", "lines": [line.model_dump() for line in lines],
                     "llm_ms": elapsed(start), "complete": self.chat.complete,
+                    "repeat_matched": self.chat.repeat_matched,
                 })
                 stage = "speech synthesis"
                 start = monotonic()

@@ -78,7 +78,7 @@
   <section id="stage">
     <div class="eyebrow" id="tag">Spanish &amp; French</div>
     <h1 id="title">Practice out loud.</h1>
-    <p id="brief">Ask how to say a phrase, then try it yourself.</p>
+    <p id="brief">Ask for a phrase, listen, then repeat it back.</p>
     <div id="orb" aria-hidden="true"><div id="wave"></div></div>
     <div id="state" role="status">Ready when you are</div>
     <div class="actions">
@@ -92,14 +92,22 @@
   <section id="transcript">
     <div class="row"><h2>Conversation</h2><output id="count">0 turns</output></div>
     <div id="scroll">
-      <div id="empty">
+      <div id="empty" hidden>
         <div class="eyebrow">Try saying</div>
-        <blockquote id="sample">“How do I order a coffee in Spanish?”</blockquote>
-        <p id="hint">Follow up with “And in French?” or ask to role-play at a café.</p>
+        <blockquote>“We help small cafés predict how much to bake each day.”</blockquote>
+        <p id="hint">Explain who has the problem and how you solve it. Pause to let the coach respond.</p>
       </div>
       <div id="log" role="log"></div>
       <p id="partial"></p>
     </div>
+    <aside id="practice" aria-label="Phrase practice">
+      <div class="row">
+        <div class="eyebrow" id="cue">Try asking</div>
+        <button id="another" type="button">Another prompt</button>
+      </div>
+      <blockquote id="sample" aria-live="polite"></blockquote>
+      <p id="tip"></p>
+    </aside>
   </section>
   <section id="performance">
     <div class="row"><h2>Turn timing</h2><span>Latest response · ms</span></div>

@@ -254,3 +254,35 @@ def test_barge_in_cancels_stream_and_drops_remaining_audio():
         assert events[-2:] == ["speech", "partial"] and "done" not in events
 
     asyncio.run(scenario())
+
+
+def test_successful_repeat_preserves_switch_then_new_phrase_replaces_target():
+    def target(text, language):
+        result = completion(text)
+        msg = result.choices[0].message
+        msg.content = msg.content.replace('english', language)
+        return result
+
+    llm = gateway(target("Un café.", "spanish"), target("Un café.", "french"),
+                  target("La cuenta, por favor.", "spanish"))
+    chat = Conversation("tutor")
+
+    def say(text):
+        return asyncio.run(chat.respond(text, llm, "test"))
+
+    say("Coffee in Spanish?")
+    assert not chat.repeat_matched
+    answer = say("UN CAFÉ!")
+    assert chat.repeat_matched
+    assert "another phrase" in answer[0].text
+    assert "conversation" not in answer[0].text
+    say("And in French?")
+    assert not chat.repeat_matched
+    messages = llm.chat.completions.create.call_args.kwargs["messages"]
+    assert messages[-1]["content"] == "Un café."
+    assert "french" in messages[0]["content"]
+    assert "French" in say("Un café")[0].text
+    say("How do I ask for the bill in Spanish?")
+    assert chat.practice_target.text == "La cuenta, por favor."
+    assert not chat.repeat_matched
+    assert llm.chat.completions.create.await_count == 3
