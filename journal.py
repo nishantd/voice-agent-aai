@@ -8,6 +8,7 @@ from array import array
 from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic
+from typing import Literal
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -149,12 +150,14 @@ def read(key):
 
 
 @router.get("")
-def sessions():
+def sessions(mode: Literal["tutor", "coach"] | None = None):
     rows = []
     if ROOT.exists():
         for folder in ROOT.iterdir():
             try:
                 data = read(folder.name)
+                if mode is not None and data["mode"] != mode:
+                    continue
                 rows.append({
                     **{k: data[k] for k in ("id", "started", "mode", "duration_ms", "playable", "status")},
                     "change_count": len(data.get("changes", [])),

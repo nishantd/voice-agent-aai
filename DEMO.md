@@ -38,4 +38,4 @@ Ask which language pairs and breakdowns drive abandoned lessons. Propose replayi
 
 ## 6:30–7:30 · Founder exercise and close
 
-Select Pitch coach. Give a short pitch such as "We help independent bakeries forecast tomorrow's bread orders." Answer each of its two questions concisely with a concrete example and a result. Use clearly fictional numbers for the demo. Show the three feedback lines. Close with the key decision you want the customer to make about a pilot. Leave 30 seconds of margin below the eight-minute limit.
+Open [the separate pitch coach](http://localhost:9000/yc) directly. Give a short pitch such as "We help independent bakeries forecast tomorrow's bread orders." Answer each of its two questions concisely with a concrete example and a result. Use clearly fictional numbers for the demo. Show the three feedback lines. Close with the key decision you want the customer to make about a pilot. Leave 30 seconds of margin below the eight-minute limit.

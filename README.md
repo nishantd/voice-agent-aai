@@ -1,6 +1,6 @@
 # Lingo · a voice tutor on AssemblyAI
 
-Ask for a phrase in Spanish or French, listen, and repeat it back. Switch to **Pitch coach** for a short investor interview. It takes a pitch, asks two questions one at a time, then gives a strength, a gap and one next step based on the answers.
+Ask for a phrase in Spanish or French, listen, and repeat it back.
 
 **Phrase recovery experiment** · [Compare branches and follow the demo](BRANCHES.md) · [Why a customer might switch](CUSTOMER_PROBLEMS.md)
 
@@ -55,7 +55,12 @@ Select **Advanced settings → Longer pauses** if you need more time to form a s
 
 - Ask “How do I order a coffee in Spanish?” Repeat the Spanish, then ask “And in French?” Listen for a French rendering of the same request.
 - The right panel shows what to say next. It displays the phrase to repeat and advances to a fresh question after a word match. **Another prompt** cycles through ten suggestions without sending text to the recognizer. Try interrupting a reply with a new phrase request and check whether playback stops.
-- End the session. Select **Pitch coach** and give a short, uninterrupted pitch. Pause after each answer. The coach treats each finalized speech turn as one answer. There is no timer or pitch score.
+
+## Optional founder interview
+
+Open [localhost:9000/yc](http://localhost:9000/yc) directly. Give a short pitch and answer two follow-up questions, pausing after each answer. The coach gives a strength, a gap and one next step. Each finalized speech turn counts as one answer.
+
+The customer demo at [localhost:9000](http://localhost:9000) has no link to the coach. Each page lists only its own sessions. Both use the same local storage and API. Anyone with local access can open either page.
 
 The timing panel is blank until you speak. Expand **Session events** for the order of events. Use **Save timings** before starting another session to export a JSON file of timing and interruption data without audio or transcripts. If the UI says access is missing, check the project key and restart. For transcription failures verify WebSocket access to `streaming.assemblyai.com`. The US Gateway and TTS hosts are `llmgw.us.assemblyai.com` and `tts.us.assemblyai.com`. Browser microphone access requires localhost or HTTPS.
 

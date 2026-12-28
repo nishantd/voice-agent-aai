@@ -22,6 +22,7 @@ function clearReport() {
 function closeReview() {
   clearReport();
   $("history").setAttribute("aria-pressed", false);
+  $("exercise").setAttribute("aria-pressed", true);
   $("studio").hidden = false;
   $("archive").hidden = true;
 }
@@ -31,11 +32,11 @@ async function loadArchive() {
   const request = requestNumber;
   $("studio").hidden = true;
   $("archive").hidden = false;
-  for (const id of ["history","tutor","coach"]) $(id).setAttribute("aria-pressed", id === "history");
+  for (const id of ["history","exercise"]) $(id).setAttribute("aria-pressed", id === "history");
   $("listing").replaceChildren();
   $("reviewStatus").textContent = "Loading…";
   try {
-    const response = await fetch(archiveURL);
+    const response = await fetch(archiveURL + "?mode=" + mode);
     if (!response.ok) throw Error();
     const rows = await response.json();
     if (request !== requestNumber) return;
@@ -217,7 +218,8 @@ async function inspectSession(id, button) {
         if (request !== requestNumber) return;
         savedClip = new File([blob], "Learner · " + stamp(data), {type: "audio/wav"});
         $("clip").value = "";
-        setMode(data.mode);
+        closeReview();
+        reset();
         setPace([cfg.minimum, cfg.maximum, cfg.delay, cfg.threshold]);
         $("languages").value = cfg.languages;
         $("terms").value = cfg.terms.join(", ");
@@ -256,5 +258,6 @@ async function inspectSession(id, button) {
   }
 }
 
+$("exercise").onclick = closeReview;
 $("history").onclick = loadArchive;
 $("refresh").onclick = loadArchive;

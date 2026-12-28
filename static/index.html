@@ -13,8 +13,7 @@
 <header>
   <div class="wordmark"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11"/><path d="M8 16v4m6-11v16m6-13v10m6-7v4" stroke="#e6fc80" stroke-width="3.5" stroke-linecap="round"/></svg>Lingo</div>
   <nav aria-label="Exercise">
-    <button id="tutor" aria-pressed="true">Language tutor</button>
-    <button id="coach" aria-pressed="false">Pitch coach</button>
+    <button id="exercise" aria-pressed="true">Language tutor</button>
     <button id="history" aria-pressed="false">Sessions</button>
   </nav>
   <span class="provider">Powered by <strong>AssemblyAI</strong></span>
@@ -60,7 +59,7 @@
             <option value="en-fr">English + French</option>
             <option value="en-es-fr">English + Spanish + French</option>
           </select>
-          <p>Steer recognition toward expected languages. Tutor hints at all three by default. Coach hints at English.</p>
+          <p id="languageHelp">Steer recognition toward expected languages. The tutor uses all three by default.</p>
         </div>
         <div>
           <label for="terms">Lesson vocabulary</label>
@@ -95,7 +94,7 @@
       <div id="empty" hidden>
         <div class="eyebrow">Try saying</div>
         <blockquote>“We help small cafés predict how much to bake each day.”</blockquote>
-        <p id="hint">Explain who has the problem and how you solve it. Pause to let the coach respond.</p>
+        <p id="hint">Explain who has the problem and how you solve it. Pause after each answer.</p>
       </div>
       <div id="log" role="log"></div>
       <p id="partial"></p>

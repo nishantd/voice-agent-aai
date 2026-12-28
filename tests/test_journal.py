@@ -99,3 +99,11 @@ def test_turns_link_to_timestamped_settings_without_overwriting_initial_values()
     assert b["settings"]["terms"] == ["private"]
     assert 0 <= a["at_ms"] <= data["turns"][0]["at_ms"] <= b["at_ms"] <= data["duration_ms"]
     assert [(t["start_version"], t["end_version"]) for t in data["turns"]] == [(1, 2), (2, 2)]
+
+
+def test_each_exercise_lists_only_its_own_sessions():
+    with Journal("coach", Settings(), "test") as coach, Journal("tutor", Settings(), "test") as tutor:
+        assert [row["id"] for row in client.get(url + "?mode=tutor").json()] == [tutor.id]
+        assert [row["id"] for row in client.get(url + "?mode=coach").json()] == [coach.id]
+        assert len(client.get(url).json()) == 2
+        assert client.get(url + "?mode=other").status_code == 422

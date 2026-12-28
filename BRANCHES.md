@@ -1,6 +1,6 @@
 # Which branch should I try?
 
-Use **experiment/phrase-recovery** to finish a repetition across multiple speech turns. **experiment/live-settings** is the previous build with live recognition controls. **experiment/session-review** is the fallback with fixed settings per session. The tutor and classic pitch coach work in this build. The optional comedy panel lives on its own branch.
+Use **experiment/phrase-recovery** to finish a repetition across multiple speech turns. **experiment/live-settings** is the previous build with live recognition controls. **experiment/session-review** is the fallback with fixed settings per session. In the phrase recovery build, open [the tutor](http://localhost:9000/) for the customer demo and [the classic pitch coach](http://localhost:9000/yc) separately. The optional comedy panel lives on its own branch.
 
 | GitHub branch | What to try | Based on |
 | --- | --- | --- |

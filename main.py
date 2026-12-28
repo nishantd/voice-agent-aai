@@ -18,6 +18,7 @@ from assemblyai.streaming.v3 import (
 )
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.websockets import WebSocketState
@@ -302,6 +303,12 @@ async def voice(ws: WebSocket, mode: str, patient: bool = False, configure: bool
         with suppress(WebSocketDisconnect, RuntimeError):
             await ws.send_json({"type": "error", "text": "Session ended. Check access and session storage."})
             await ws.close()
+
+
+@app.get("/yc", include_in_schema=False)
+@app.get("/yc/", include_in_schema=False)
+def pitch_coach():
+    return FileResponse(ROOT / "static" / "index.html")
 
 
 app.mount("/", StaticFiles(directory=ROOT / "static", html=True), name="static")

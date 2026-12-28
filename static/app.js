@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
-let mode = "tutor", current;
+const mode = ["/yc", "/yc/"].includes(location.pathname) ? "coach" : "tutor";
+let current;
 const timings = [];
 bindSettings();
 
@@ -57,7 +58,6 @@ function nextPrompt() {
   showPrompt();
 }
 $("another").onclick = nextPrompt;
-showPrompt();
 
 function practiceCue({lines, repeat_matched}) {
   if (repeat_matched) return nextPrompt();
@@ -124,17 +124,18 @@ function clearMetrics() {
   for (const id of ["endpoint", "llm", "tts", "total"]) $(id).textContent = "—";
 }
 
-function setMode(value) {
-  closeReview();
-  mode = value;
-  const coach = mode === "coach";
-  $("tutor").setAttribute("aria-pressed", !coach);
-  $("coach").setAttribute("aria-pressed", coach);
-  $("tag").textContent = coach ? "Founder practice" : "Spanish & French";
-  $("title").textContent = coach ? "Pitch your startup." : "Practice out loud.";
-  $("brief").textContent = coach ? "Give a short pitch, then answer two follow-ups." : "Ask for a phrase, listen, then repeat it back.";
-  reset();
+if (mode === "coach") {
+  document.title = "Lingo · Pitch coach";
+  $("exercise").textContent = "Pitch coach";
+  $("tag").textContent = "Founder practice";
+  $("title").textContent = "Pitch your startup.";
+  $("brief").textContent = "Give a short pitch, then answer two follow-ups.";
+  $("languageHelp").textContent = "The default language hint for pitches is English.";
+  $("delayHelp").textContent = "Lower values can help you interrupt the coach sooner. Playback stops on detected speech or a transcript.";
+  document.querySelector('label[for="terms"]').textContent = "Pitch vocabulary";
+  $("terms").placeholder = "Company or product names";
 }
+reset();
 
 function appendTurn(user, lines) {
   $("partial").textContent = "";
@@ -175,7 +176,7 @@ function stopAudio(s) {
 }
 
 function lockControls(locked) {
-  for (const id of ["record", "history", "controls", "tutor", "coach"]) $(id).disabled = locked;
+  for (const id of ["record", "history", "controls", "exercise"]) $(id).disabled = locked;
 }
 
 function stop(s, reason = "Session ended") {
@@ -405,8 +406,6 @@ async function start() {
   }
 }
 
-$("tutor").onclick = () => setMode("tutor");
-$("coach").onclick = () => setMode("coach");
 $("start").onclick = () => current ? stop(current) : start();
 $("mic").onclick = () => {
   const s = current;

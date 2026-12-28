@@ -1,34 +1,38 @@
 """Offline browser checks. Install the evaluation group and Chromium to enable."""
 
 import json
+import socket
 import threading
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from shutil import which
 
 import pytest
+import uvicorn
+
+import main
 
 playwright = pytest.importorskip("playwright.sync_api")
 
 
 def test_browser_mute_barge_in_recovery_export_and_stop(tmp_path):
-    root = Path(__file__).resolve().parents[1] / "static"
-    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
     with playwright.sync_playwright() as driver:
         chrome = which("chromium") or driver.chromium.executable_path
         if not Path(chrome).exists():
             pytest.skip("Run playwright install chromium")
         browser = driver.chromium.launch(executable_path=chrome, args=["--mute-audio"])
-        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
+        # Serve the actual app so direct navigation and refresh exercise FastAPI routing.
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            server = uvicorn.Server(uvicorn.Config(main.app, log_level="warning", ws="none"))
+            thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
             thread.start()
             try:
-                exercise(browser.new_page(), server.server_port, tmp_path)
+                exercise(browser.new_page(), listener.getsockname()[1], tmp_path)
             finally:
-                server.shutdown()
-                thread.join()
                 browser.close()
+                server.should_exit = True
+                thread.join(timeout=5)
 
 
 def exercise(page, port, tmp_path):
@@ -63,6 +67,9 @@ def exercise(page, port, tmp_path):
 
     page.route_web_socket("**/voice/**", socket)
     page.goto(f"http://127.0.0.1:{port}")
+    assert page.locator("nav button").all_text_contents() == ["Language tutor", "Sessions"]
+    assert page.locator("#coach").count() == 0
+    assert "coach" not in page.inner_text("body").lower()
     assert "coffee in Spanish" in page.inner_text("#sample")
     page.click("#another")
     assert "bill in French" in page.inner_text("#sample")
@@ -77,7 +84,7 @@ def exercise(page, port, tmp_path):
     assert configurations[0]["minimum"] == 1100
     assert page.is_enabled("#minimum")
     assert page.is_enabled('[data-preset="Longer pauses"]')
-    assert page.is_disabled("#record") and page.is_disabled("#coach")
+    assert page.is_disabled("#record") and page.is_disabled("#exercise")
     page.click("#advanced summary")
     page.fill("#delay", "250")
     page.wait_for_function("current.version === 2")
@@ -235,7 +242,7 @@ def exercise(page, port, tmp_path):
     detail["turns"][0].update(start_version=1, end_version=2, practice=dict(
         progress, kind="recovered", parts=2, heard="Un café. Por favor.", remaining=""))
     other = dict(row, id="b"*32)
-    page.route("**/api/sessions", lambda r: r.fulfill(json=[row, other]))
+    page.route("**/api/sessions?mode=tutor", lambda r: r.fulfill(json=[row, other]))
     page.route("**/api/sessions/" + row["id"], lambda r: r.fulfill(json=detail))
     legacy = dict(detail, id=other["id"], turns=[])
     del legacy["changes"]
@@ -261,8 +268,25 @@ def exercise(page, port, tmp_path):
     page.wait_for_selector("#reviewTurns", state="visible")
     page.wait_for_function("document.querySelector('#reviewTurns').textContent.includes('No finalized speech')")
     assert page.is_hidden("#changeHistory")
-    page.click("#coach")
+    page.click("#exercise")
     assert page.is_hidden("#archive")
+    assert page.is_visible("#practice")
+    assert page.get_attribute("#exercise", "aria-pressed") == "true"
+
+    page.goto(f"http://127.0.0.1:{port}/yc")
+    page.reload()
+    assert page.locator("nav button").all_text_contents() == ["Pitch coach", "Sessions"]
     assert page.is_hidden("#practice")
     assert "cafés" in page.inner_text("#empty")
+    assert "Pitch your startup" in page.inner_text("#title")
+    page.click("#start")
+    page.wait_for_selector("#mic:visible")
+    assert sockets[-1].url.endswith("/voice/coach?configure=true")
+    assert page.inner_text("#state") == "Listening for your pitch"
+    page.click("#start")
+    page.click("#history")
+    page.wait_for_selector("text=Start a session to see transcripts", state="visible")
+    assert page.locator("#listing button").count() == 0
+    page.click("#exercise")
+    assert page.is_visible("#empty") and page.is_hidden("#practice")
     assert not errors
