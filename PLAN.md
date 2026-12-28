@@ -1,6 +1,10 @@
 # Lingo implementation and demo plan
 
-Build a reference voice tutor for a language-learning customer evaluating a switch to AssemblyAI. The demo should let a learner ask for a phrase, try it and continue the conversation. The evaluation should establish which part of the pipeline improved and whether the learner benefitted.
+## Next session · Start with the demo script
+
+1. [ ] Finalize the [spoken demo script](DEMO.md) first. Open with why the customer would replace their provider. Confirm or revise the two [working hypotheses](CUSTOMER_PROBLEMS.md) and what improvement would justify switching.
+2. [ ] Rehearse one café lesson with a headset. For **X**, show how turn detection handles a thinking pause and how the app recovers a split repetition. For **Y**, check that “sin azúcar” survives inside an English request before judging the French answer. Note any failures and adjust the script to match the evidence.
+3. [ ] Time the complete walkthrough. Keep the customer decision and comparison criteria in the first 6½ minutes. Include the optional founder exercise only if the video stays under eight minutes.
 
 ## Scope and architecture
 
@@ -38,12 +42,6 @@ These are planning estimates. Reserve another 30 minutes for recording within th
 - [ ] Run remaining accent and code-switching cases with consenting language learners. Review phrase quality with bilingual speakers.
 - [ ] Compare providers on identical consented audio when incumbent access is available. Agree on phrase accuracy, cutoff, latency, cost and task completion thresholds with the customer. Roll out gradually with rollback available.
 
-## Video outline (under eight minutes)
+## Recording and submission
 
-- 0:00–0:30 — Explain the learner problem and migration decision.
-- 0:30–2:45 — Order coffee, repeat the phrase, switch languages and try another suggested phrase. Demonstrate an interruption.
-- 2:45–4:00 — Walk through the pipeline, timing panel and one failure found during testing.
-- 4:00–6:45 — Explain the paired evaluation, actual observations, limitations and rollout criteria.
-- 6:45–7:45 — Show the two-question founder interview and condensed feedback.
-
-Submit the repository and video links together after confirming the reviewer can access both.
+Use the [timed run of show](DEMO.md) for the latest sequence. Submit the repository and video links together after confirming the reviewer can access both.
