@@ -10,7 +10,7 @@ Every configured session saves finalized transcripts, replies, settings (includi
 
 **Save both voices** opts in to a stereo `conversation.wav` for one session. The learner is on the left and scheduled agent playback on the right, sampled at 16 kHz (about 3.8 MB/minute). Only the learner channel goes to transcription. The recording captures browser audio before the physical speakers, including interruptions. Headphones help avoid microphone echo. Stopping can discard a partial 100 ms packet. A hard crash may leave an incomplete WAV.
 
-Open **Sessions** after ending. Refresh if the server is still saving. Select a session to inspect turns and play any recording locally. **Compare with** displays results side by side. Interruptions count scheduled playback cancelled by new speech. Playback timing is a browser estimate. **Load learner for live replay** restores the saved settings and prepares just the learner track. Change a control and start a new paid run, or clear the file to return to the mic. **Delete session** removes the local files after confirmation. Provider retention is separate.
+Open **Sessions** after ending. Refresh if the server is still saving. Select a session to inspect turns and play any recording locally. **Compare with** displays results side by side. Interruptions count scheduled playback cancelled by new speech. Playback timing is a browser estimate. The audio player preserves both voices and their original timing. Listening uses no AssemblyAI credit. **Delete session** removes the local files after confirmation. Provider retention is separate.
 
 ## Run on your laptop
 
@@ -31,7 +31,7 @@ The default is `qwen3.5-4b-32k-fast`. If you downloaded an earlier version, upda
 
 Open **Advanced settings** before starting. The three presets set both silence limits, interruption delay and speech threshold. The longer-pauses checkbox changes only silence limits. Try “Actually, French” during a reply at 500 ms and 0 ms interruption delay. This changes when the recognizer emits an early partial. Speech events can also stop playback, so the slider is not an exact stopwatch. Language hints and keyterms apply to recognition.
 
-For a repeatable demo, choose a consented learner-only WAV file under **Live replay**, then **Run live replay**. The browser plays it in real time, sending the same input through the real recognizer, tutor and speech service. No microphone access is required. The connection stays open for the reply. **End session** when done to stop billing. Repeat with one control changed. Select **Use microphone** to clear the file. The app accepts browser-decodable recordings up to 40 MB and 9½ minutes. Only the first channel enters recognition. Choose short clips to leave time for answers.
+Recognition settings are locked during a session. To compare presets, end the session, choose a different preset, then repeat the same request into the microphone. Open **Sessions** and select **Compare with** to inspect both runs. For a controlled comparison with identical input audio, use the [evaluation harness](evaluation/README.md).
 
 Read [customer hypotheses and blog sources](CUSTOMER_PROBLEMS.md) for the recommended demo order. [Paired scenario tests](evaluation/README.md) isolate transcription from the rest of the agent.
 

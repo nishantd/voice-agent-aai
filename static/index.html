@@ -67,7 +67,7 @@
           <p>Help the recognizer catch unfamiliar names. Separate up to ten terms with commas, 50 characters each.</p>
         </div>
       </div>
-      <div class="replay">
+      <div class="replay" id="replayControls" hidden>
         <label for="clip">Live replay</label>
         <p>Choose a learner recording instead of the mic. Run it twice with different settings. Each run sends audio to AssemblyAI and uses credit. End the session after the reply.</p>
         <input id="clip" type="file" accept="audio/*">
@@ -138,15 +138,17 @@
       <div id="listen">
         <audio id="player" controls preload="metadata"></audio>
         <p class="caption">Learner on the left · Agent on the right</p>
-        <button id="prepare">Load learner for live replay</button>
-        <p class="caption">Adjust settings before starting. A new live run uses AssemblyAI credit.</p>
+        <div hidden>
+          <button id="prepare">Load learner for live replay</button>
+          <p class="caption">Adjust settings before starting. A new live run uses AssemblyAI credit.</p>
+        </div>
       </div>
       <p id="noRecording" class="caption"></p>
       <div id="compareBox">
         <label for="compare">Compare with</label>
         <select id="compare"></select>
         <table id="comparison"></table>
-        <p class="caption">Use the same learner audio for a fair test. Playback time runs from the last detected input signal to the scheduled reply.</p>
+        <p class="caption">Use the same phrase and change one setting at a time. Playback time runs from the last detected input signal to the scheduled reply.</p>
       </div>
       <div id="reviewTurns"></div>
       <button id="deleteSession">Delete session</button>

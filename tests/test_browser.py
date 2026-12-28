@@ -130,6 +130,20 @@ def exercise(page, port, tmp_path):
     page.fill("#minimum", "1100")
     assert page.inner_text("#maximumValue") == "1100 ms"
     page.fill("#terms", "Montmartre, Café")
+    assert page.is_hidden("#clip")
+    assert "live replay" not in page.inner_text("body").lower()
+    # Even a file restored by the browser must leave the microphone selected.
+    page.set_input_files("#clip", clip)
+    assert page.inner_text("#start") == "Start session"
+    page.click("#start")
+    page.wait_for_selector("#mic:visible")
+    assert configurations[-1]["source"] == "microphone"
+    page.click("#start")
+    assert page.inner_text("#start") == "Start session"
+
+    # Keep exercising the underlying file path with the controls explicitly unhidden.
+    page.click("#advanced summary")
+    page.evaluate("document.getElementById('replayControls').hidden = false")
     page.set_input_files("#clip", clip)
     page.evaluate("() => { navigator.mediaDevices.getUserMedia = () => { throw Error('unexpected mic') } }")
     frames.clear()
@@ -143,9 +157,10 @@ def exercise(page, port, tmp_path):
     page.click("#start")
     assert not errors
 
-    # Inspect saved timing and safely render untrusted transcript text.
+    # Return to the default customer UI and inspect a recorded session.
+    page.reload()
     cfg = configurations[-1]
-    row = dict(id="a"*32, started="2026-04-23T17:15:00Z", mode="tutor", playable=False,
+    row = dict(id="a"*32, started="2026-04-23T17:15:00Z", mode="tutor", playable=True,
                count=1, status="ended", duration_ms=2100, **cfg)
     detail = dict(**row, settings=cfg, model="test", notices=[], turns=[dict(
         text="<button>unsafe</button>", at_ms=1010, lines=[],
@@ -155,8 +170,13 @@ def exercise(page, port, tmp_path):
     page.route("**/api/sessions", lambda r: r.fulfill(json=[row, other]))
     page.route("**/api/sessions/" + row["id"], lambda r: r.fulfill(json=detail))
     page.route("**/api/sessions/" + other["id"], lambda r: r.fulfill(json=dict(detail, turns=[])))
+    page.route("**/api/sessions/*/audio", lambda r: r.fulfill(path=clip, content_type="audio/wav"))
     page.click("#history")
     page.wait_for_selector("#report:visible")
+    assert page.is_visible("#player")
+    page.wait_for_function("document.querySelector('#player').readyState >= 1")
+    assert page.is_hidden("#prepare")
+    assert "live replay" not in page.inner_text("body").lower()
     assert page.inner_text("#reviewTurns .learner") == "<button>unsafe</button>"
     assert page.locator("#reviewTurns button").count() == 0
     assert "800 ms" in page.inner_text("#stats")

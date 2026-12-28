@@ -297,7 +297,7 @@ async function start() {
   lockControls(true);
   $("mic").textContent = "Mute";
   s.record = settings.record;
-  s.file = savedClip || $("clip").files[0];
+  s.file = selectedClip();
   showInput();
   $("start").querySelector("span").textContent = "End session";
   $("state").textContent = s.file ? "Loading recording…" : "Allow microphone access";

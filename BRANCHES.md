@@ -9,7 +9,7 @@ Start with **experiment/session-review** for the customer demo. The tutor and cl
 | [milestone/tutor-reliability](https://github.com/nishantd/voice-agent-aai/tree/milestone/tutor-reliability) | Compare pause settings and test short language switches | voice-evaluation |
 | [experiment/customer-scenarios](https://github.com/nishantd/voice-agent-aai/tree/experiment/customer-scenarios) | Read the ranked customer hypotheses and run paired transcription tests for pauses, interruptions, language hints and vocabulary | tutor-reliability |
 | [milestone/live-playground](https://github.com/nishantd/voice-agent-aai/tree/milestone/live-playground) | Tune recognition and inject learner audio through the live browser pipeline without keeping a session archive | customer-scenarios |
-| [experiment/session-review](https://github.com/nishantd/voice-agent-aai/tree/experiment/session-review) | Compare saved sessions, inspect transcripts, listen to both sides and rerun just the learner | live-playground |
+| [experiment/session-review](https://github.com/nishantd/voice-agent-aai/tree/experiment/session-review) | Compare saved sessions, inspect transcripts and listen to both sides in their original timing | live-playground |
 | [experiment/yc-panel](https://github.com/nishantd/voice-agent-aai/tree/experiment/yc-panel) | Try the three parody interviewers and answer two questions before getting feedback | tutor-reliability |
 
 ## Switch builds
@@ -20,7 +20,7 @@ Session files stay on the server when you change branches. Each session director
 
 ## Recommended demo
 
-1. Ask the customer whether learners get cut off while searching for words. Establish the intended turn count for a consented recording.
+1. Ask the customer whether learners get cut off while searching for words. Agree on a phrase and where the learner should pause.
 2. In the review build choose **Balanced** and check **Save both voices**. Say “How do I … order a coffee in Spanish?” with a thinking pause. Wait for the tutor and end the session.
-3. Open **Sessions**, listen, then **Load learner for live replay**. Pick **Longer pauses**, run the replay and end after the reply. Select the original under **Compare with**. Discuss whether fewer cutoffs justify the wait. The same recording can yield different responses.
+3. Choose **Longer pauses** and repeat the same request in a new session. Open **Sessions** and select the original under **Compare with**. Discuss whether fewer cutoffs justify the wait. Two spoken attempts can differ, so use the [evaluation harness](evaluation/README.md) for a controlled comparison.
 4. Repeat for the customer's highest-priority phrase using [these scenarios](CUSTOMER_PROBLEMS.md). Keep the founder parody for a separate optional demo.

@@ -40,7 +40,7 @@ function configuration() {
     ...Object.fromEntries(ranges.map(id => [id, $(id).valueAsNumber])),
     languages: $("languages").value, terms,
     record: $("record").checked,
-    source: savedClip || $("clip").files.length ? "file" : "microphone",
+    source: selectedClip() ? "file" : "microphone",
   };
 }
 
@@ -63,8 +63,14 @@ function bindSettings() {
   showSettings();
 }
 
+function selectedClip() {
+  // A restored file selection must never replace the mic while replay is hidden.
+  if ($("replayControls").hidden) return null;
+  return savedClip || $("clip").files[0];
+}
+
 function showInput() {
-  const file = savedClip || $("clip").files[0];
+  const file = selectedClip();
   $("clearClip").hidden = !file;
   $("inputMode").textContent = file ? "File · " + file.name : "Microphone";
   $("start").querySelector("span").textContent = file ? "Run live replay" : "Start session";
