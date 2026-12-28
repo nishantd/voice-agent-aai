@@ -11,9 +11,33 @@ function element(tag, text, className) {
   return node;
 }
 
+// Web Audio averages the two voices into one channel, then the speakers
+// play that channel in both ears. Keep the original WAV available unchanged.
+function centerVoices(source, destination) {
+  const mono = new GainNode(source.context, {
+    channelCount: 1, channelCountMode: "explicit", channelInterpretation: "speakers",
+  });
+  source.connect(mono).connect(destination);
+}
+
+// A media element can only be bound to one source, even when its URL changes.
+let playbackContext;
+$("player").addEventListener("play", async () => {
+  if (!playbackContext) {
+    const context = new AudioContext();
+    centerVoices(context.createMediaElementSource($("player")), context.destination);
+    playbackContext = context;
+  }
+  await playbackContext.resume();
+});
+$("player").addEventListener("pause", () => {
+  if ($("player").paused) playbackContext?.suspend();
+});
+
 function clearReport() {
   requestNumber++;
   $("report").hidden = true;
+  $("player").pause();
   $("player").removeAttribute("src");
   $("player").load();
   $("reviewStatus").textContent = "";

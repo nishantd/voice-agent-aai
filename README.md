@@ -20,7 +20,7 @@ Every configured session saves finalized transcripts, replies, settings (includi
 
 **Save both voices** opts in to a stereo `conversation.wav` for one session. The learner is on the left and scheduled agent playback on the right, sampled at 16 kHz (about 3.8 MB/minute). Only the learner channel goes to transcription. The recording captures browser audio before the physical speakers, including interruptions. Headphones help avoid microphone echo. Stopping can discard a partial 100 ms packet. A hard crash may leave an incomplete WAV.
 
-Open **Sessions** after ending. Refresh if the server is still saving. Select a session to inspect turns and play any recording locally. **Compare with** displays results side by side. Interruptions count scheduled playback cancelled by new speech. Playback timing is a browser estimate. The audio player preserves both voices and their original timing. Listening uses no AssemblyAI credit. **Delete session** removes the local files after confirmation. Provider retention is separate.
+Open **Sessions** after ending. Refresh if the server is still saving. Select a session to inspect turns and play any recording locally. **Compare with** displays results side by side. Interruptions count scheduled playback cancelled by new speech. Playback timing is a browser estimate. The player centers both voices in both ears and preserves their timing. The original stereo WAV stays unchanged. Listening uses no AssemblyAI credit. **Delete session** removes the local files after confirmation. Provider retention is separate.
 
 ## Run on your laptop
 

@@ -252,6 +252,23 @@ def exercise(page, port, tmp_path):
     page.wait_for_selector("#report:visible")
     assert page.is_visible("#player")
     page.wait_for_function("document.querySelector('#player').readyState >= 1")
+    assert "Learner on the left" not in page.inner_text("#listen")
+    # Render isolated learner and agent samples, overlap and silence. Both
+    # output channels should carry the same complete sequence without clipping.
+    output = page.evaluate("""async () => {
+        const context = new OfflineAudioContext(2, 4, 16000);
+        const source = context.createBufferSource();
+        source.buffer = context.createBuffer(2, 4, 16000);
+        source.buffer.getChannelData(0).set([1, 0, 1, 0]);
+        source.buffer.getChannelData(1).set([0, -0.5, 1, 0]);
+        centerVoices(source, context.destination);
+        source.start();
+        const buffer = await context.startRendering();
+        return [0, 1].map(i => Array.from(buffer.getChannelData(i)));
+    }""")
+    assert output == [[0.5, -0.25, 1, 0]] * 2
+    page.evaluate("document.querySelector('#player').play()")
+    page.wait_for_function("playbackContext?.state === 'running' || document.querySelector('#player').ended")
     assert page.is_hidden("#prepare")
     assert "live replay" not in page.inner_text("body").lower()
     assert page.inner_text("#reviewTurns .learner") == "<button>unsafe</button>"
@@ -268,6 +285,8 @@ def exercise(page, port, tmp_path):
     page.wait_for_selector("#reviewTurns", state="visible")
     page.wait_for_function("document.querySelector('#reviewTurns').textContent.includes('No finalized speech')")
     assert page.is_hidden("#changeHistory")
+    page.evaluate("document.querySelector('#player').play()")
+    page.wait_for_function("document.querySelector('#player').ended && playbackContext.state === 'suspended'")
     page.click("#exercise")
     assert page.is_hidden("#archive")
     assert page.is_visible("#practice")
