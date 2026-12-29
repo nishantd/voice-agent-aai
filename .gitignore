@@ -224,3 +224,6 @@ __marimo__/
 
 # Private session transcripts, timing and audio
 /sessions/
+
+# Local working notes and branch snapshots
+/tmp/
